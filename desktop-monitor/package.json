@@ -1,0 +1,35 @@
+{
+  "name": "ocean-hrms-monitor",
+  "version": "1.0.0",
+  "description": "Cross-platform Employee Desktop Screenshot Monitoring App for Ocean HRMS",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "build:win": "electron-builder --win",
+    "build:mac": "electron-builder --mac",
+    "build:linux": "electron-builder --linux"
+  },
+  "dependencies": {},
+  "devDependencies": {
+    "electron": "^31.0.0",
+    "electron-builder": "^24.13.3"
+  },
+  "build": {
+    "appId": "in.co.oceaninfotech.hrms.monitor",
+    "productName": "Ocean HRMS Monitor",
+    "directories": {
+      "output": "dist"
+    },
+    "win": {
+      "target": ["nsis"]
+    },
+    "mac": {
+      "target": ["dmg"],
+      "category": "public.app-category.productivity"
+    },
+    "linux": {
+      "target": ["AppImage", "deb", "rpm"],
+      "category": "Utility"
+    }
+  }
+}

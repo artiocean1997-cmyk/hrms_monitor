@@ -155,3 +155,20 @@ $router->get('/employee/salary', ['EmployeePortalController', 'salary'], ['AuthM
 $router->get('/employee/salary/{month}', ['EmployeePortalController', 'salarySlip'], ['AuthMiddleware']);
 $router->get('/employee/documents', ['EmployeePortalController', 'documents'], ['AuthMiddleware']);
 $router->get('/employee/queries', ['EmployeePortalController', 'queries'], ['AuthMiddleware']);
+
+// Admin Desktop Screenshot Monitoring
+$router->get('/monitoring/screenshots', ['MonitoringController', 'screenshots'], ['AuthMiddleware']);
+$router->get('/monitoring/activity-levels', ['MonitoringController', 'activityLevels'], ['AuthMiddleware']);
+$router->get('/monitoring/screenshots/{id}/view', ['MonitoringController', 'viewScreenshot'], ['AuthMiddleware']);
+$router->post('/monitoring/devices/{id}/revoke', ['MonitoringController', 'revokeDevice'], ['AuthMiddleware']);
+
+// Electron Desktop Monitoring API (Device Bearer Token Auth)
+$router->post('/api/monitoring/auto-connect', ['MonitoringApiController', 'autoConnect']);
+$router->post('/api/monitoring/pair', ['MonitoringApiController', 'pair']);
+$router->post('/api/monitoring/consent', ['MonitoringApiController', 'consent']);
+$router->get('/api/monitoring/status', ['MonitoringApiController', 'status']);
+$router->post('/api/monitoring/heartbeat', ['MonitoringApiController', 'heartbeat']);
+$router->post('/api/monitoring/activities', ['MonitoringApiController', 'activities']);
+$router->post('/api/monitoring/pause', ['MonitoringApiController', 'pause']);
+$router->post('/api/monitoring/resume', ['MonitoringApiController', 'resume']);
+$router->post('/api/monitoring/upload', ['MonitoringApiController', 'upload']);

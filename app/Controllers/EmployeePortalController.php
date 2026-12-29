@@ -28,6 +28,10 @@ class EmployeePortalController extends Controller
     public function dashboard(): void
     {
         $empId = $this->requireEmployee();
+        Database::run(
+            "INSERT INTO settings (setting_key, setting_value) VALUES ('last_portal_employee_id', ?) ON DUPLICATE KEY UPDATE setting_value = VALUES(setting_value)",
+            [(string) $empId]
+        );
         $db = $this->db();
         $today = date('Y-m-d');
 

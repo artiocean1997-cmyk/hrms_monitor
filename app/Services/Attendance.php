@@ -255,6 +255,10 @@ class Attendance
                     );
                 }
                 self::log($employeeId, 'in', $now);
+                $attId = (int) ($row['id'] ?? Database::value('SELECT id FROM attendance WHERE employee_id = ? AND attendance_date = ?', [$employeeId, $today]));
+                if ($attId > 0) {
+                    MonitoringService::startSession($employeeId, $attId);
+                }
                 $lateMsg = $late ? ' (late by ' . hm($late) . ')' : '';
                 notify_hr('Punch In · ' . $name, $name . ' punched in at ' . $nowLabel . $lateMsg, 'attendance');
                 return ['ok' => true, 'message' => 'Punched in at ' . $nowLabel . ($late ? ' · Late by ' . hm($late) : ' · On time')];
@@ -275,6 +279,7 @@ class Attendance
                     [$row['id'], $employeeId, $now]
                 );
                 self::log($employeeId, 'break_out', $now);
+                MonitoringService::pauseSession($employeeId, 'on_break');
                 $left = max(0, $maxBreak - $used);
                 return ['ok' => true, 'message' => 'Break started at ' . $nowLabel . ($maxBreak ? ' · ' . hm($left) . ' break left' : '')];
 
@@ -284,6 +289,7 @@ class Attendance
                 }
                 $minutes = self::closeBreak((int) $row['id'], $now, $maxBreak);
                 self::log($employeeId, 'break_in', $now);
+                MonitoringService::resumeSession($employeeId);
                 $msg = 'Back from break at ' . $nowLabel . ' · Break ' . hm($minutes, '0m');
                 if ($maxBreak > 0 && $minutes >= $maxBreak) {
                     $msg .= ' (max ' . hm($maxBreak) . ' reached)';
@@ -297,6 +303,7 @@ class Attendance
                 if ($state === 'on_break') {
                     self::closeBreak((int) $row['id'], $now, $maxBreak);
                     self::log($employeeId, 'break_in', $now);
+                MonitoringService::resumeSession($employeeId);
                 }
                 $breakMin = (int) Database::value('SELECT COALESCE(SUM(minutes), 0) FROM attendance_breaks WHERE attendance_id = ?', [$row['id']]);
                 $worked = max(0, intdiv(strtotime($now) - strtotime($row['punch_in']), 60) - $breakMin);
@@ -317,6 +324,7 @@ class Attendance
                     [$now, $worked, $breakMin, $overtime, $early, $lateKeep, $status, $row['id']]
                 );
                 self::log($employeeId, 'out', $now);
+                MonitoringService::stopSession($employeeId, 'punch_out');
                 $statusNote = '';
                 if ($skip) {
                     $need = (int) ($shift['full_day_minutes'] ?? self::INTERN_FULL_DAY_MINUTES);

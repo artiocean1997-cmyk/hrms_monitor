@@ -1,0 +1,506 @@
+const { app, BrowserWindow, Tray, Menu, desktopCapturer, screen, ipcMain, powerMonitor } = require('electron');
+const path = require('path');
+const fs = require('fs');
+const os = require('os');
+const crypto = require('crypto');
+const { execFile } = require('child_process');
+
+const CONFIG_FILE = path.join(app.getPath('userData'), 'config.json');
+const QUEUE_DIR = path.join(app.getPath('userData'), 'encrypted-queue');
+
+let mainWindow = null;
+let tray = null;
+let heartbeatTimer = null;
+let captureTimer = null;
+let retryTimer = null;
+let activityTimer = null;
+let isSuspended = false;
+let currentActivity = null;
+let pendingActivities = [];
+
+let state = {
+  serverUrl: 'http://localhost/newhrms',
+  token: '',
+  deviceId: null,
+  deviceUuid: '',
+  employee: null,
+  hasConsent: true,
+  shouldMonitor: false,
+  sessionStatus: 'waiting_for_punch_in',
+  intervalMinutes: 5,
+  firstCaptureDueAt: null,
+  lastCaptureAt: null,
+  queuedCount: 0,
+  lastError: null,
+};
+
+function ensureDirs() {
+  if (!fs.existsSync(QUEUE_DIR)) fs.mkdirSync(QUEUE_DIR, { recursive: true });
+}
+
+function getOrCreateDeviceUuid() {
+  if (state.deviceUuid) return state.deviceUuid;
+  return crypto.createHash('sha256').update(os.hostname() + '|' + os.platform() + '|' + os.arch()).digest('hex').slice(0, 32);
+}
+
+function loadConfig() {
+  try {
+    if (fs.existsSync(CONFIG_FILE)) {
+      const saved = JSON.parse(fs.readFileSync(CONFIG_FILE, 'utf8'));
+      state = { ...state, ...saved };
+    }
+  } catch (_) {}
+  state.deviceUuid = getOrCreateDeviceUuid();
+}
+
+function saveConfig() {
+  const toSave = {
+    serverUrl: state.serverUrl,
+    token: state.token,
+    deviceId: state.deviceId,
+    deviceUuid: state.deviceUuid,
+    employee: state.employee,
+    hasConsent: state.hasConsent,
+  };
+  fs.writeFileSync(CONFIG_FILE, JSON.stringify(toSave, null, 2));
+}
+
+function getEncryptionKey() {
+  const secret = (state.token || state.deviceUuid || 'ocean-hrms-default-key').padEnd(32, '0');
+  return crypto.createHash('sha256').update(secret).digest();
+}
+
+function encryptAndQueue(buffer, meta) {
+  ensureDirs();
+  const iv = crypto.randomBytes(12);
+  const cipher = crypto.createCipheriv('aes-256-gcm', getEncryptionKey(), iv);
+  const encrypted = Buffer.concat([cipher.update(buffer), cipher.final()]);
+  const tag = cipher.getAuthTag();
+  const id = `${Date.now()}_${crypto.randomBytes(4).toString('hex')}`;
+  fs.writeFileSync(path.join(QUEUE_DIR, `${id}.enc`), Buffer.concat([iv, tag, encrypted]));
+  fs.writeFileSync(path.join(QUEUE_DIR, `${id}.json`), JSON.stringify(meta));
+  updateQueueCount();
+}
+
+function decryptQueueItem(id) {
+  const raw = fs.readFileSync(path.join(QUEUE_DIR, `${id}.enc`));
+  const iv = raw.subarray(0, 12);
+  const tag = raw.subarray(12, 28);
+  const data = raw.subarray(28);
+  const decipher = crypto.createDecipheriv('aes-256-gcm', getEncryptionKey(), iv);
+  decipher.setAuthTag(tag);
+  return Buffer.concat([decipher.update(data), decipher.final()]);
+}
+
+function updateQueueCount() {
+  ensureDirs();
+  state.queuedCount = fs.readdirSync(QUEUE_DIR).filter((f) => f.endsWith('.enc')).length;
+  broadcastState();
+}
+
+function broadcastState() {
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    mainWindow.webContents.send('state-updated', state);
+  }
+}
+
+async function apiFetch(endpoint, options = {}) {
+  if (!state.serverUrl) throw new Error('Server URL not configured');
+  const url = state.serverUrl.replace(/\/+$/, '') + endpoint;
+  const headers = { ...(options.headers || {}) };
+  if (state.token) headers['Authorization'] = `Bearer ${state.token}`;
+  const res = await fetch(url, { ...options, headers });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    const err = new Error(data.message || `HTTP ${res.status}`);
+    err.status = res.status;
+    throw err;
+  }
+  return data;
+}
+
+async function syncStatusAndHeartbeat() {
+  if (!state.serverUrl) return;
+  try {
+    if (!state.token) {
+      const autoRes = await apiFetch('/api/monitoring/auto-connect', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          device_uuid: state.deviceUuid,
+          device_name: os.hostname(),
+          platform: os.platform(),
+          os_version: os.release(),
+          app_version: app.getVersion(),
+        }),
+      });
+      if (autoRes.connected && autoRes.token) {
+        state.token = autoRes.token;
+        state.deviceId = autoRes.device_id;
+        state.employee = autoRes.employee;
+        state.hasConsent = true;
+        saveConfig();
+      } else {
+        state.shouldMonitor = false;
+        state.sessionStatus = 'waiting_for_punch_in';
+        state.lastError = null;
+        broadcastState();
+        return;
+      }
+    }
+
+    const idleSec = powerMonitor.getSystemIdleTime();
+    const activityPercent = idleSec < 60 ? 100 : Math.max(0, Math.round(100 - (idleSec / 300) * 100));
+    const res = await apiFetch('/api/monitoring/heartbeat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ activity_percent: activityPercent }),
+    });
+    const prevInterval = state.intervalMinutes;
+    state.shouldMonitor = !!res.should_monitor;
+    state.sessionStatus = res.session_status || 'stopped';
+    state.intervalMinutes = res.interval_minutes || 5;
+    state.lastError = null;
+
+    if (!state.shouldMonitor) {
+      stopCaptureLoop();
+      flushCurrentActivity();
+    } else {
+      if (!captureTimer || prevInterval !== state.intervalMinutes) {
+        const statusRes = await apiFetch('/api/monitoring/status');
+        state.firstCaptureDueAt = statusRes.session?.first_capture_due_at || null;
+        scheduleCaptureLoop();
+      }
+      if (currentActivity) {
+        const snapshot = { ...currentActivity };
+        flushCurrentActivity();
+        const now = new Date();
+        const pad = (n) => String(n).padStart(2, '0');
+        currentActivity = {
+          app_name: snapshot.app_name,
+          title: snapshot.title,
+          description: snapshot.description,
+          started_at: `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`,
+          startedMs: Date.now(),
+        };
+      }
+    }
+
+    if (pendingActivities.length > 0 && state.token) {
+      const batch = pendingActivities.splice(0, 50);
+      try {
+        await apiFetch('/api/monitoring/activities', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ activities: batch }),
+        });
+      } catch {
+        pendingActivities.unshift(...batch);
+      }
+    }
+  } catch (err) {
+    state.lastError = err.message;
+    if (err.status === 401) {
+      state.token = '';
+      state.shouldMonitor = false;
+      saveConfig();
+      stopCaptureLoop();
+    }
+  }
+  broadcastState();
+}
+
+function scheduleCaptureLoop() {
+  stopCaptureLoop();
+  if (!state.shouldMonitor || isSuspended) return;
+
+  const intervalMs = Math.max(1, state.intervalMinutes) * 60 * 1000;
+  let initialDelay = intervalMs;
+  if (state.firstCaptureDueAt) {
+    const dueMs = new Date(state.firstCaptureDueAt.replace(' ', 'T') + '+05:30').getTime();
+    const diff = dueMs - Date.now();
+    initialDelay = diff > 0 ? diff : 1000;
+  }
+
+  captureTimer = setTimeout(async () => {
+    await captureAllMonitors();
+    captureTimer = setInterval(captureAllMonitors, intervalMs);
+  }, initialDelay);
+}
+
+function stopCaptureLoop() {
+  if (captureTimer) {
+    clearTimeout(captureTimer);
+    clearInterval(captureTimer);
+    captureTimer = null;
+  }
+}
+
+async function captureAllMonitors() {
+  if (!state.shouldMonitor || isSuspended) return;
+  try {
+    const displays = screen.getAllDisplays();
+    const sources = await desktopCapturer.getSources({
+      types: ['screen'],
+      thumbnailSize: { width: 1920, height: 1080 },
+    });
+
+    const idleSec = powerMonitor.getSystemIdleTime();
+    const activityPercent = idleSec < 60 ? 100 : Math.max(0, Math.round(100 - (idleSec / 300) * 100));
+    const capturedAt = new Date().toISOString();
+
+    for (let i = 0; i < sources.length; i++) {
+      const pngBuffer = sources[i].thumbnail.toPNG();
+      const disp = displays[i] || displays[0];
+      const meta = {
+        monitor_index: i,
+        monitor_label: sources[i].name || `Monitor ${i + 1}`,
+        screen_width: disp?.size?.width || 1920,
+        screen_height: disp?.size?.height || 1080,
+        activity_percent: activityPercent,
+        captured_at: capturedAt,
+      };
+      encryptAndQueue(pngBuffer, meta);
+    }
+    state.lastCaptureAt = new Date().toLocaleTimeString();
+    await flushUploadQueue();
+  } catch (err) {
+    state.lastError = 'Capture error: ' + err.message;
+  }
+  broadcastState();
+}
+
+async function flushUploadQueue() {
+  ensureDirs();
+  const files = fs.readdirSync(QUEUE_DIR).filter((f) => f.endsWith('.enc')).sort();
+  for (const file of files) {
+    const id = file.replace('.enc', '');
+    try {
+      const meta = JSON.parse(fs.readFileSync(path.join(QUEUE_DIR, `${id}.json`), 'utf8'));
+      const buf = decryptQueueItem(id);
+      const form = new FormData();
+      form.append('screenshot', new Blob([buf], { type: 'image/png' }), `${id}.png`);
+      Object.entries(meta).forEach(([k, v]) => form.append(k, String(v)));
+
+      await apiFetch('/api/monitoring/upload', { method: 'POST', body: form });
+      fs.unlinkSync(path.join(QUEUE_DIR, `${id}.enc`));
+      fs.unlinkSync(path.join(QUEUE_DIR, `${id}.json`));
+    } catch (err) {
+      if (err.status === 403 || err.status === 401) {
+        // Attendance closed or unauthorized: discard invalid queued item
+        fs.unlinkSync(path.join(QUEUE_DIR, `${id}.enc`));
+        fs.unlinkSync(path.join(QUEUE_DIR, `${id}.json`));
+      } else {
+        break; // Network/server error: retry later
+      }
+    }
+  }
+  updateQueueCount();
+}
+
+function createWindow() {
+  mainWindow = new BrowserWindow({
+    width: 480,
+    height: 600,
+    show: false,
+    resizable: false,
+    title: 'Ocean HRMS Monitor',
+    webPreferences: {
+      preload: path.join(__dirname, 'preload.js'),
+      contextIsolation: true,
+      nodeIntegration: false,
+    },
+  });
+  mainWindow.loadFile('renderer.html');
+  mainWindow.on('close', (e) => {
+    if (!app.isQuiting) {
+      e.preventDefault();
+      mainWindow.hide();
+    }
+  });
+}
+
+app.whenReady().then(() => {
+  loadConfig();
+  ensureDirs();
+  updateQueueCount();
+  createWindow();
+
+  powerMonitor.on('suspend', () => { isSuspended = true; stopCaptureLoop(); });
+  powerMonitor.on('resume', () => { isSuspended = false; syncStatusAndHeartbeat(); });
+
+  heartbeatTimer = setInterval(syncStatusAndHeartbeat, 30000);
+  retryTimer = setInterval(flushUploadQueue, 60000);
+  activityTimer = setInterval(sampleActiveWindow, 5000);
+  syncStatusAndHeartbeat();
+});
+
+function extractDescription(title, appName, url) {
+  if (url) {
+    const clean = String(url).trim();
+    const m = clean.match(/^(?:https?:\/\/)?([^\/\s:?#]+)/i);
+    if (m && m[1]) return m[1].toLowerCase();
+    return clean.slice(0, 255);
+  }
+  const urlMatch = String(title || '').match(/https?:\/\/([^\/\s]+)/i);
+  if (urlMatch && urlMatch[1]) return urlMatch[1].toLowerCase();
+  const domainMatch = String(title || '').match(/\b([a-z0-9-]+\.(?:com|in|org|net|io|co|dev|ai))\b/i);
+  if (domainMatch && domainMatch[1]) return domainMatch[1].toLowerCase();
+  return appName || 'Desktop App';
+}
+
+function flushCurrentActivity() {
+  if (!currentActivity) return;
+  const durationSec = Math.max(1, Math.round((Date.now() - currentActivity.startedMs) / 1000));
+  pendingActivities.push({
+    app_name: currentActivity.app_name,
+    title: currentActivity.title,
+    description: currentActivity.description,
+    started_at: currentActivity.started_at,
+    duration_seconds: durationSec,
+  });
+  currentActivity = null;
+}
+
+function getActiveWindowInfo() {
+  return new Promise((resolve) => {
+    if (process.platform !== 'win32') return resolve(null);
+    const psScript = `
+[Console]::OutputEncoding = [System.Text.Encoding]::UTF8
+Add-Type @"
+using System;
+using System.Runtime.InteropServices;
+public class WinApi {
+  [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
+  [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint lpdwProcessId);
+}
+"@
+$hwnd = [WinApi]::GetForegroundWindow()
+if ($hwnd -eq [IntPtr]::Zero) { exit 0 }
+$pidOut = 0
+[WinApi]::GetWindowThreadProcessId($hwnd, [ref]$pidOut) | Out-Null
+$p = Get-Process -Id $pidOut -ErrorAction SilentlyContinue
+if ($p) {
+  $url = ""
+  if ($p.ProcessName -in @("chrome", "msedge", "brave")) {
+    try {
+      Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
+      $root = [System.Windows.Automation.AutomationElement]::FromHandle($hwnd)
+      $cond = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::ControlTypeProperty, [System.Windows.Automation.ControlType]::Edit)
+      $edits = $root.FindAll([System.Windows.Automation.TreeScope]::Descendants, $cond)
+      foreach ($ed in $edits) {
+        $vp = $null
+        if ($ed.TryGetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern, [ref]$vp)) {
+          $val = $vp.Current.Value
+          if ($val -match "^(https?://|[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}|localhost)") {
+            $url = $val
+            break
+          }
+        }
+      }
+    } catch {}
+  }
+  [PSCustomObject]@{ app = $p.ProcessName; title = $p.MainWindowTitle; url = $url } | ConvertTo-Json -Compress
+}
+`;
+    execFile('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', psScript], { timeout: 8000, encoding: 'utf8' }, (err, stdout) => {
+      if (err || !stdout) return resolve(null);
+      try {
+        const data = JSON.parse(stdout.trim());
+        if (data && (data.title || data.app)) {
+          resolve({ app: String(data.app || ''), title: String(data.title || data.app || ''), url: String(data.url || '') });
+        } else {
+          resolve(null);
+        }
+      } catch {
+        resolve(null);
+      }
+    });
+  });
+}
+
+async function sampleActiveWindow() {
+  if (!state.shouldMonitor || isSuspended) return;
+  const info = await getActiveWindowInfo();
+  if (!info || !info.title) return;
+
+  const title = info.title.trim();
+  const appName = info.app.trim();
+  if (currentActivity && currentActivity.title === title && currentActivity.app_name === appName) {
+    return;
+  }
+
+  flushCurrentActivity();
+  const now = new Date();
+  const pad = (n) => String(n).padStart(2, '0');
+  const startedAt = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
+  currentActivity = {
+    app_name: appName,
+    title,
+    description: extractDescription(title, appName, info.url),
+    started_at: startedAt,
+    startedMs: Date.now(),
+  };
+}
+
+ipcMain.handle('get-state', () => state);
+
+ipcMain.handle('pair-device', async (_e, { serverUrl, email, password }) => {
+  state.serverUrl = serverUrl.trim();
+  const res = await apiFetch('/api/monitoring/pair', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      email,
+      password,
+      device_uuid: state.deviceUuid,
+      device_name: os.hostname(),
+      platform: os.platform(),
+      os_version: os.release(),
+      app_version: app.getVersion(),
+    }),
+  });
+  state.token = res.token;
+  state.deviceId = res.device_id;
+  state.employee = res.employee;
+  state.intervalMinutes = res.interval_minutes || 5;
+  state.hasConsent = !!res.has_consent;
+  saveConfig();
+  await syncStatusAndHeartbeat();
+  return state;
+});
+
+ipcMain.handle('submit-consent', async (_e, accepted) => {
+  await apiFetch('/api/monitoring/consent', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ accepted: !!accepted, consent_version: '1.0' }),
+  });
+  state.hasConsent = !!accepted;
+  saveConfig();
+  await syncStatusAndHeartbeat();
+  return state;
+});
+
+ipcMain.handle('pause-monitoring', async () => {
+  await apiFetch('/api/monitoring/pause', { method: 'POST' });
+  await syncStatusAndHeartbeat();
+  return state;
+});
+
+ipcMain.handle('resume-monitoring', async () => {
+  await apiFetch('/api/monitoring/resume', { method: 'POST' });
+  await syncStatusAndHeartbeat();
+  return state;
+});
+
+ipcMain.handle('unpair-device', async () => {
+  stopCaptureLoop();
+  state.token = '';
+  state.deviceId = null;
+  state.employee = null;
+  state.shouldMonitor = false;
+  saveConfig();
+  broadcastState();
+  return state;
+});

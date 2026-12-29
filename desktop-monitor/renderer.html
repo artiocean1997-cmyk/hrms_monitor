@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Ocean HRMS Monitor</title>
+  <style>
+    body { font-family: system-ui, -apple-system, sans-serif; margin: 0; padding: 20px; background: #f4f6f9; color: #1e293b; }
+    .card { background: #fff; border-radius: 10px; padding: 18px; box-shadow: 0 2px 8px rgba(0,0,0,.06); margin-bottom: 14px; }
+    h2 { margin: 0 0 6px; font-size: 18px; }
+    p { margin: 0 0 12px; font-size: 13px; color: #64748b; }
+    button { width: 100%; padding: 10px; border: 0; border-radius: 6px; background: #0f766e; color: #fff; font-weight: 600; cursor: pointer; margin-top: 6px; }
+    button.secondary { background: #475569; }
+    .badge { display: inline-block; padding: 4px 10px; border-radius: 20px; font-size: 12px; font-weight: 600; }
+    .badge.active { background: #dcfce7; color: #166534; }
+    .badge.stopped { background: #e2e8f0; color: #475569; }
+    .error { color: #dc2626; font-size: 12px; margin-top: 8px; }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <div id="statusView" class="card">
+    <h2>Ocean HRMS Monitor</h2>
+    <p id="empInfo">Waiting for Punch In...</p>
+    <div style="margin-bottom: 12px;">
+      Status: <span id="statusBadge" class="badge stopped">Waiting for Punch In</span>
+    </div>
+    <p>Interval: <strong id="intervalTxt">5</strong> min · Queued: <strong id="queueTxt">0</strong></p>
+    <p>Last Capture: <strong id="lastCapTxt">—</strong></p>
+    <button id="pauseBtn" class="secondary hidden">Pause Monitoring</button>
+    <button id="resumeBtn" class="hidden">Resume Monitoring</button>
+    <div id="statusErr" class="error"></div>
+  </div>
+
+  <script>
+    function render(s) {
+      document.getElementById('empInfo').textContent = s.employee
+        ? `${s.employee.name} (${s.employee.employee_code})`
+        : 'Waiting for employee Punch In on HRMS...';
+
+      const badge = document.getElementById('statusBadge');
+      badge.textContent = s.shouldMonitor ? 'Monitoring Active' : `Stopped (${s.sessionStatus || 'waiting'})`;
+      badge.className = 'badge ' + (s.shouldMonitor ? 'active' : 'stopped');
+
+      document.getElementById('intervalTxt').textContent = s.intervalMinutes || 5;
+      document.getElementById('queueTxt').textContent = s.queuedCount || 0;
+      document.getElementById('lastCapTxt').textContent = s.lastCaptureAt || '—';
+      document.getElementById('statusErr').textContent = s.lastError || '';
+      document.getElementById('pauseBtn').classList.toggle('hidden', s.sessionStatus !== 'active');
+      document.getElementById('resumeBtn').classList.toggle('hidden', s.sessionStatus !== 'paused');
+    }
+
+    document.getElementById('pauseBtn').onclick = async () => render(await window.hrmsMonitor.pauseMonitoring());
+    document.getElementById('resumeBtn').onclick = async () => render(await window.hrmsMonitor.resumeMonitoring());
+
+    window.hrmsMonitor.onStateUpdate(render);
+    window.hrmsMonitor.getState().then(render);
+  </script>
+</body>
+</html>

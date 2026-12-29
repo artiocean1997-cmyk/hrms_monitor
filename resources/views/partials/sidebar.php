@@ -170,6 +170,18 @@ function group_open(string $page, array $keys): string {
         </div>
       </div>
 
+      <div class="nav-group <?= group_open($page, ['monitoring-screenshots', 'monitoring-activity']) ?>" data-menu-group="monitoring screenshots activity levels">
+        <button type="button" class="nav-group-btn">
+          <span class="ico t-teal"><i class="fa-solid fa-desktop"></i></span>
+          <span class="txt"><b>Monitoring</b><small>Screenshots &amp; activity</small></span>
+          <i class="fa-solid fa-chevron-down chev"></i>
+        </button>
+        <div class="nav-sub">
+          <a href="<?= url('monitoring/screenshots') ?>" class="<?= nav_active($page, ['monitoring-screenshots']) ?>">Screenshots</a>
+          <a href="<?= url('monitoring/activity-levels') ?>" class="<?= nav_active($page, ['monitoring-activity']) ?>">Activity Levels</a>
+        </div>
+      </div>
+
       <div class="nav-group <?= group_open($page, ['departments','designations']) ?>" data-menu-group="masters department designation shift">
         <button type="button" class="nav-group-btn">
           <span class="ico t-slate"><i class="fa-solid fa-database"></i></span>

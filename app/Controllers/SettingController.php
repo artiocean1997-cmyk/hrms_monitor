@@ -40,6 +40,8 @@ class SettingController extends Controller
         foreach ($keys as $key) {
             $this->put($key, trim((string) $this->input($key, '')));
         }
+        $timing = trim((string) $this->input('screenshot_capture_timing', ''));
+        $this->put('screenshot_capture_timing', $timing === '' ? '' : (string) max(0, (int) $timing));
         activity_log('settings', 'updated');
         $this->flash('success', 'Settings saved.');
         $this->redirect('settings');

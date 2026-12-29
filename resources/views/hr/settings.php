@@ -11,7 +11,9 @@
   <div class="row g-3">
     <div class="col-lg-7">
       <div class="panel h-100">
-        <div class="panel-header"><h3>Company Profile</h3></div>
+        <div class="panel-header">
+          <h3>Company Profile</h3>
+        </div>
         <div class="panel-body">
           <div class="row g-3">
             <div class="col-md-6"><label class="form-label">Company Name</label><input class="form-control" name="company_name" value="<?= e($settings['company_name'] ?? 'Ocean Infotech') ?>"></div>
@@ -20,13 +22,16 @@
             <div class="col-md-6"><label class="form-label">Phone</label><input class="form-control" name="company_phone" value="<?= e($settings['company_phone'] ?? '') ?>"></div>
             <div class="col-12"><label class="form-label">Website</label><input class="form-control" name="company_website" value="<?= e($settings['company_website'] ?? '') ?>" placeholder="www.oceaninfotech.com"></div>
             <div class="col-12"><label class="form-label">Address</label><textarea class="form-control" name="company_address" rows="3"><?= e($settings['company_address'] ?? '') ?></textarea></div>
+            <div class="col-12"><label class="form-label">Screenshot Capture Timing(In Minute)</label><input class="form-control" type="number" min="1" step="1" inputmode="numeric" name="screenshot_capture_timing" value="<?= e(max(1, (int) ($settings['screenshot_capture_timing'] ?? 1))) ?>" required></div>
           </div>
         </div>
       </div>
     </div>
     <div class="col-lg-5">
       <div class="panel h-100">
-        <div class="panel-header"><h3>Career Page</h3></div>
+        <div class="panel-header">
+          <h3>Career Page</h3>
+        </div>
         <div class="panel-body">
           <label class="form-label">Positions on application form <small class="text-muted">(one per line)</small></label>
           <textarea class="form-control mb-1" name="careers_positions" rows="6"><?= e($settings['careers_positions'] ?? \App\Controllers\CareerController::DEFAULT_POSITIONS) ?></textarea>
@@ -39,7 +44,9 @@
     </div>
     <div class="col-12">
       <div class="panel">
-        <div class="panel-header"><h3><i class="fa-solid fa-envelope-open-text me-2 text-warning"></i>HR Letters</h3><small class="text-muted">Used on Offer, Appointment, Experience &amp; Relieving letters</small></div>
+        <div class="panel-header">
+          <h3><i class="fa-solid fa-envelope-open-text me-2 text-warning"></i>HR Letters</h3><small class="text-muted">Used on Offer, Appointment, Experience &amp; Relieving letters</small>
+        </div>
         <div class="panel-body">
           <div class="row g-3">
             <div class="col-md-4"><label class="form-label">Reference Prefix</label><input class="form-control" name="letter_ref_prefix" value="<?= e($settings['letter_ref_prefix'] ?? 'OI/HR') ?>" placeholder="OI/HR"><small class="text-muted">e.g. OI/HR/OFFER/26-27/0001</small></div>
