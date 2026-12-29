@@ -148,8 +148,6 @@ class MonitoringController extends Controller
             'userId' => $userId,
             'employees' => $employees,
             'activityUsers' => $activityUsers,
-            'rows' => $rows,
-            'activityLogs' => $activityLogs,
             'appActivities' => $appActivities,
             'currentPage' => $currentPage,
             'totalPages' => $totalPages,
