@@ -166,6 +166,7 @@ $router->post('/monitoring/devices/{id}/revoke', ['MonitoringController', 'revok
 $router->post('/api/monitoring/auto-connect', ['MonitoringApiController', 'autoConnect']);
 $router->post('/api/monitoring/pair', ['MonitoringApiController', 'pair']);
 $router->post('/api/monitoring/connect', ['MonitoringApiController', 'pair']);
+$router->post('/api/monitoring/pair-session', ['MonitoringApiController', 'pairSession']);
 $router->post('/api/monitoring/consent', ['MonitoringApiController', 'consent']);
 $router->get('/api/monitoring/status', ['MonitoringApiController', 'status']);
 $router->post('/api/monitoring/heartbeat', ['MonitoringApiController', 'heartbeat']);

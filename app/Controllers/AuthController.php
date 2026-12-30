@@ -9,9 +9,11 @@ class AuthController extends Controller
 {
     public function showLogin(): void
     {
+        $ua = (string) ($_SERVER['HTTP_USER_AGENT'] ?? '');
         $this->view('auth/login', [
             'title' => 'Login - Ocean HRMS',
             'timeout' => isset($_GET['timeout']),
+            'monitorApp' => isset($_GET['monitor']) || str_contains($ua, 'Electron') || str_contains($ua, 'OceanHRMSMonitor'),
         ], null);
     }
 
@@ -25,18 +27,18 @@ class AuthController extends Controller
 
         if ($login === '' || $password === '') {
             $this->flash('error', 'Please enter credential ID and encryption key.');
-            $this->redirect('login');
+            $this->redirect($this->loginPath());
         }
 
         if (Auth::isLocked($login)) {
             $this->flash('error', 'Too many failed attempts. Try again after 15 minutes.');
-            $this->redirect('login');
+            $this->redirect($this->loginPath());
         }
 
         if (!Auth::attempt($login, $password, $portal)) {
             activity_log('auth', 'login_failed', null, null, ['login' => $login, 'portal' => $portal]);
             $this->flash('error', 'Invalid credentials. Access denied.');
-            $this->redirect('login');
+            $this->redirect($this->loginPath());
         }
 
         activity_log('auth', 'login_success', Auth::id());
@@ -52,7 +54,13 @@ class AuthController extends Controller
             session_start();
         }
         $this->flash('success', 'Session closed securely.');
-        $this->redirect('login');
+        $this->redirect($this->loginPath());
+    }
+
+    private function loginPath(): string
+    {
+        $ua = (string) ($_SERVER['HTTP_USER_AGENT'] ?? '');
+        return str_contains($ua, 'Electron') || str_contains($ua, 'OceanHRMSMonitor') || isset($_GET['monitor']) ? 'login?monitor=1' : 'login';
     }
 
     public function showChangePassword(): void

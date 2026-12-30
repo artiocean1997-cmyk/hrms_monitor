@@ -19,7 +19,7 @@
 <div class="panel mb-3">
   <div class="panel-body">
     <strong>Desktop Monitor app</strong>
-    <p class="mb-2 text-muted">Install <code>Ocean-HRMS-Monitor.exe</code> on that employee's own PC and keep it open. Connect the app with that employee's email/code and password, then Punch In on the same computer. Screenshots are taken from the PC where the app is running. Device shows the Windows PC name, not the employee name.</p>
+    <p class="mb-2 text-muted">Install <code>Ocean-HRMS-Monitor.exe</code> on that employee's own PC and keep it open. The employee logs in and punches in inside this app. Chrome is not required. Screenshots start after Punch In and are taken from the PC where the app is running. Device shows the Windows PC name, not the employee name.</p>
     <a href="<?= e(asset('downloads/Ocean-HRMS-Monitor.exe')) ?>" class="btn btn-sm btn-outline-secondary" download>
       <i class="fa-solid fa-file-arrow-down me-1"></i> Ocean-HRMS-Monitor.exe (~68 MB)
     </a>

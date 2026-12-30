@@ -155,12 +155,113 @@ class MonitoringApiController extends Controller
             return;
         }
 
-        $empId = (int) $user['employee_id'];
+        $this->finishPair(
+            (int) $user['employee_id'],
+            $deviceUuid,
+            $deviceName,
+            $platform,
+            $osVersion,
+            $appVersion,
+            trim($user['first_name'] . ' ' . $user['last_name']),
+            (string) $user['employee_code']
+        );
+    }
+
+    public function pairSession(): void
+    {
+        if (!\App\Core\Auth::check() || !\App\Core\Auth::isEmployeePortal()) {
+            $this->json(['ok' => false, 'message' => 'Employee login required.'], 401);
+            return;
+        }
+
+        $empId = (int) \App\Core\Auth::employeeId();
+        if ($empId <= 0) {
+            $this->json(['ok' => false, 'message' => 'Employee profile not linked to this account.'], 403);
+            return;
+        }
+
+        $body = json_decode(file_get_contents('php://input') ?: '{}', true) ?: $_POST;
+        $deviceUuid = trim((string) ($body['device_uuid'] ?? ''));
+        $deviceName = trim((string) ($body['device_name'] ?? 'Desktop'));
+        $platform = strtolower(trim((string) ($body['platform'] ?? 'other')));
+        if (!in_array($platform, ['win32', 'darwin', 'linux', 'other'], true)) {
+            $platform = 'other';
+        }
+        $osVersion = trim((string) ($body['os_version'] ?? ''));
+        $appVersion = trim((string) ($body['app_version'] ?? '1.0.0'));
+
+        if ($deviceUuid === '') {
+            $this->json(['ok' => false, 'message' => 'device_uuid is required.'], 422);
+            return;
+        }
+
+        $existingToken = trim((string) ($body['token'] ?? ''));
+        if (preg_match('/^[a-f0-9]{64}$/i', $existingToken)) {
+            $hash = hash('sha256', $existingToken);
+            $device = Database::first(
+                "SELECT id FROM employee_monitoring_devices
+                 WHERE employee_id = ? AND device_uuid = ? AND token_hash = ? AND is_active = 1 AND revoked_at IS NULL
+                 LIMIT 1",
+                [$empId, $deviceUuid, $hash]
+            );
+            if ($device) {
+                $deviceId = (int) $device['id'];
+                Database::run(
+                    "UPDATE employee_monitoring_devices
+                     SET device_name = ?, platform = ?, os_version = ?, app_version = ?, last_seen_at = NOW(), last_ip = ?
+                     WHERE id = ?",
+                    [$deviceName, $platform, $osVersion, $appVersion, client_ip(), $deviceId]
+                );
+                MonitoringService::ensureConsent($empId, $deviceId, 1);
+                $session = MonitoringService::getActiveSession($empId);
+                if ($session) {
+                    Database::run("UPDATE employee_monitoring_sessions SET device_id = ? WHERE id = ?", [$deviceId, $session['id']]);
+                }
+                $emp = Database::first("SELECT first_name, last_name, employee_code FROM employees WHERE id = ?", [$empId]);
+                $this->json([
+                    'ok' => true,
+                    'reused' => true,
+                    'token' => $existingToken,
+                    'device_id' => $deviceId,
+                    'employee' => [
+                        'id' => $empId,
+                        'name' => $emp ? trim($emp['first_name'] . ' ' . $emp['last_name']) : 'Employee',
+                        'employee_code' => (string) ($emp['employee_code'] ?? ''),
+                    ],
+                    'interval_minutes' => MonitoringService::getCaptureIntervalMinutes(),
+                    'has_consent' => MonitoringService::hasConsent($empId),
+                ]);
+                return;
+            }
+        }
+
+        $emp = Database::first("SELECT first_name, last_name, employee_code FROM employees WHERE id = ?", [$empId]);
+        $this->finishPair(
+            $empId,
+            $deviceUuid,
+            $deviceName,
+            $platform,
+            $osVersion,
+            $appVersion,
+            $emp ? trim($emp['first_name'] . ' ' . $emp['last_name']) : 'Employee',
+            (string) ($emp['employee_code'] ?? '')
+        );
+    }
+
+    private function finishPair(
+        int $empId,
+        string $deviceUuid,
+        string $deviceName,
+        string $platform,
+        string $osVersion,
+        string $appVersion,
+        string $employeeName,
+        string $employeeCode
+    ): void {
         $companyId = 1;
         $plainToken = bin2hex(random_bytes(32));
         $tokenHash = hash('sha256', $plainToken);
 
-        // One physical PC belongs to one employee at a time.
         $otherDevices = Database::all(
             "SELECT id FROM employee_monitoring_devices
              WHERE device_uuid = ? AND employee_id <> ? AND is_active = 1 AND revoked_at IS NULL",
@@ -211,8 +312,8 @@ class MonitoringApiController extends Controller
             'device_id' => $deviceId,
             'employee' => [
                 'id' => $empId,
-                'name' => trim($user['first_name'] . ' ' . $user['last_name']),
-                'employee_code' => $user['employee_code'],
+                'name' => $employeeName,
+                'employee_code' => $employeeCode,
             ],
             'interval_minutes' => MonitoringService::getCaptureIntervalMinutes(),
             'has_consent' => MonitoringService::hasConsent($empId),

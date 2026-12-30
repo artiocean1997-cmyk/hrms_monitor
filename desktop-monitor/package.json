@@ -24,6 +24,7 @@
       "main.js",
       "preload.js",
       "renderer.html",
+      "offline.html",
       "icon.png",
       "logo.png",
       "default-config.json"

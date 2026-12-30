@@ -119,6 +119,9 @@
         <img src="<?= asset($app['brand']['logo']) ?>" alt="Ocean Infotech" class="login-logo">
         <h1 class="login-portal-title">Human Resource Management</h1>
         <p class="login-tagline">Be seen, get connected · Precision HR Node</p>
+        <?php if (!empty($monitorApp)): ?>
+          <p class="login-tagline">Login here, then Punch In. Chrome is not required.</p>
+        <?php endif; ?>
       </div>
 
       <?php if (!empty($flash)): ?>
@@ -133,14 +136,15 @@
         </div>
       <?php endif; ?>
 
-      <form class="login-form" method="post" action="<?= url('login') ?>" autocomplete="off">
+      <form class="login-form" method="post" action="<?= url('login') ?><?= !empty($monitorApp) ? '?monitor=1' : '' ?>" autocomplete="off">
         <?= csrf_field() ?>
 
         <div class="login-field">
           <label>Login as</label>
           <div class="login-roles">
+            <?php $monitorApp = !empty($monitorApp); ?>
             <label class="login-role">
-              <input type="radio" name="portal" value="admin" checked>
+              <input type="radio" name="portal" value="admin" <?= $monitorApp ? '' : 'checked' ?>>
               <div class="login-role-box">
                 <span class="login-role-icon"><i class="fa-solid fa-shield-halved"></i></span>
                 <b>Admin Login</b>
@@ -148,7 +152,7 @@
               </div>
             </label>
             <label class="login-role">
-              <input type="radio" name="portal" value="employee">
+              <input type="radio" name="portal" value="employee" <?= $monitorApp ? 'checked' : '' ?>>
               <div class="login-role-box">
                 <span class="login-role-icon"><i class="fa-solid fa-id-badge"></i></span>
                 <b>Employee Login</b>

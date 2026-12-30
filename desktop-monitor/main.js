@@ -1,4 +1,4 @@
-const { app, BrowserWindow, Tray, Menu, desktopCapturer, screen, ipcMain, powerMonitor, nativeImage } = require('electron');
+const { app, BrowserWindow, Tray, Menu, desktopCapturer, screen, ipcMain, powerMonitor, nativeImage, session, shell } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const os = require('os');
@@ -26,6 +26,9 @@ let currentActivity = null;
 let pendingActivities = [];
 
 const DEFAULT_SERVER_URL = 'https://monitoring-hrms.oceanhub.co.in';
+const SESSION_PARTITION = 'persist:ocean-hrms';
+let pairInFlight = false;
+let heartbeatAuthRetry = false;
 
 let state = {
   serverUrl: DEFAULT_SERVER_URL,
@@ -137,10 +140,115 @@ function updateQueueCount() {
   broadcastState();
 }
 
+function hrmsSession() {
+  return session.fromPartition(SESSION_PARTITION);
+}
+
+function serverBase() {
+  return normalizeServerUrl(state.serverUrl || DEFAULT_SERVER_URL);
+}
+
+function loginUrl() {
+  return serverBase() + '/login?monitor=1';
+}
+
+function isSameServer(url) {
+  try {
+    return new URL(url).origin === new URL(serverBase()).origin;
+  } catch (_) {
+    return false;
+  }
+}
+
+function statusLabel() {
+  if (!state.token) return 'Login required';
+  if (state.lastError) return 'Error';
+  if (state.shouldMonitor) return 'Monitoring Active';
+  return 'Waiting for Punch In';
+}
+
+function updateWindowChrome() {
+  const label = statusLabel();
+  const capture = state.lastCaptureAt ? ` · Last capture ${state.lastCaptureAt}` : '';
+  const title = `Ocean HRMS · ${label}${capture}`;
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    mainWindow.setTitle(title);
+  }
+  if (tray) {
+    tray.setToolTip(`Ocean HRMS Monitor · ${label}`);
+  }
+}
+
 function broadcastState() {
   if (mainWindow && !mainWindow.isDestroyed()) {
     mainWindow.webContents.send('state-updated', state);
   }
+  updateWindowChrome();
+}
+
+async function sessionFetch(url, options = {}) {
+  const ses = hrmsSession();
+  if (typeof ses.fetch === 'function') {
+    return ses.fetch(url, options);
+  }
+  const cookies = await ses.cookies.get({ url });
+  const headers = { ...(options.headers || {}) };
+  if (cookies.length) {
+    headers.Cookie = cookies.map((c) => `${c.name}=${c.value}`).join('; ');
+  }
+  return fetch(url, { ...options, headers });
+}
+
+async function pairFromSession() {
+  if (!state.serverUrl || pairInFlight) return false;
+  pairInFlight = true;
+  try {
+    const res = await sessionFetch(serverBase() + '/api/monitoring/pair-session', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify({
+        device_uuid: state.deviceUuid,
+        device_name: os.hostname(),
+        platform: os.platform(),
+        os_version: os.release(),
+        app_version: app.getVersion(),
+        token: state.token || '',
+      }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (res.status === 401 || res.status === 403 || res.status === 404) {
+      if (res.status === 404) {
+        logLine('pair-session endpoint missing on server');
+      }
+      return false;
+    }
+    if (!res.ok) {
+      throw new Error(data.message || `HTTP ${res.status}`);
+    }
+    if (data.token) state.token = data.token;
+    state.deviceId = data.device_id;
+    state.employee = data.employee;
+    state.intervalMinutes = data.interval_minutes || 5;
+    state.hasConsent = !!data.has_consent;
+    state.lastError = null;
+    saveConfig();
+    logLine('paired from login session for ' + (data.employee?.name || 'employee'));
+    return true;
+  } catch (err) {
+    state.lastError = err.message;
+    logLine('pair-session: ' + err.message);
+    return false;
+  } finally {
+    pairInFlight = false;
+  }
+}
+
+function loadHrms() {
+  if (!mainWindow || mainWindow.isDestroyed()) return;
+  mainWindow.loadURL(loginUrl()).catch((err) => {
+    logLine('load hrms failed: ' + err.message);
+    mainWindow.loadFile('offline.html');
+  });
 }
 
 async function apiFetch(endpoint, options = {}) {
@@ -165,9 +273,11 @@ async function syncStatusAndHeartbeat() {
   if (!state.serverUrl) return;
   try {
     if (!state.token) {
+      await pairFromSession();
+    }
+    if (!state.token) {
       state.shouldMonitor = false;
       state.sessionStatus = 'waiting_for_punch_in';
-      state.lastError = null;
       broadcastState();
       return;
     }
@@ -184,6 +294,7 @@ async function syncStatusAndHeartbeat() {
     state.sessionStatus = res.session_status || res.status || 'stopped';
     state.intervalMinutes = res.interval_minutes || 5;
     state.lastError = null;
+    heartbeatAuthRetry = false;
 
     if (!state.shouldMonitor) {
       stopCaptureLoop();
@@ -223,12 +334,20 @@ async function syncStatusAndHeartbeat() {
     }
   } catch (err) {
     state.lastError = err.message;
-    if (err.status === 401) {
+    if (err.status === 401 && !heartbeatAuthRetry) {
       state.token = '';
       state.shouldMonitor = false;
       saveConfig();
       stopCaptureLoop();
+      await pairFromSession();
+      if (state.token) {
+        heartbeatAuthRetry = true;
+        await syncStatusAndHeartbeat();
+        heartbeatAuthRetry = false;
+        return;
+      }
     }
+    heartbeatAuthRetry = false;
   }
   broadcastState();
 }
@@ -331,20 +450,65 @@ function appIcon() {
 
 function createWindow() {
   mainWindow = new BrowserWindow({
-    width: 500,
-    height: 820,
+    width: 1280,
+    height: 860,
+    minWidth: 960,
+    minHeight: 680,
     show: true,
-    resizable: false,
+    resizable: true,
     autoHideMenuBar: true,
-    title: 'Ocean HRMS Monitor',
+    title: 'Ocean HRMS',
     icon: appIcon(),
     webPreferences: {
-      preload: path.join(__dirname, 'preload.js'),
+      partition: SESSION_PARTITION,
       contextIsolation: true,
       nodeIntegration: false,
+      sandbox: true,
     },
   });
-  mainWindow.loadFile('renderer.html');
+  const ua = mainWindow.webContents.getUserAgent();
+  if (!ua.includes('OceanHRMSMonitor')) {
+    mainWindow.webContents.setUserAgent(ua + ' OceanHRMSMonitor');
+  }
+  mainWindow.webContents.setWindowOpenHandler(({ url }) => {
+    if (isSameServer(url)) {
+      mainWindow.loadURL(url);
+    } else if (/^https?:/i.test(url)) {
+      shell.openExternal(url);
+    }
+    return { action: 'deny' };
+  });
+  mainWindow.webContents.on('will-navigate', (e, url) => {
+    if (url.startsWith('file:') && url.includes('offline.html') && url.includes('retry=1')) {
+      e.preventDefault();
+      loadHrms();
+      return;
+    }
+    if (url.startsWith('file:')) return;
+    if (!isSameServer(url)) {
+      e.preventDefault();
+      if (/^https?:/i.test(url)) shell.openExternal(url);
+    }
+  });
+  mainWindow.webContents.on('did-finish-load', async () => {
+    const current = mainWindow.webContents.getURL();
+    if (current.includes('/employee') || current.includes('/change-password')) {
+      await pairFromSession();
+      await syncStatusAndHeartbeat();
+    }
+    updateWindowChrome();
+  });
+  mainWindow.webContents.on('did-navigate-in-page', async () => {
+    await syncStatusAndHeartbeat();
+  });
+  mainWindow.webContents.on('did-fail-load', (_e, code, desc, url, isMainFrame) => {
+    if (!isMainFrame || code === -3) return;
+    logLine(`did-fail-load ${code} ${desc} ${url}`);
+    if (!String(url).startsWith('file:')) {
+      mainWindow.loadFile('offline.html');
+    }
+  });
+  loadHrms();
   mainWindow.on('close', (e) => {
     if (!app.isQuiting) {
       e.preventDefault();
@@ -374,7 +538,8 @@ function createTray() {
     tray = new Tray(trayImage);
     tray.setToolTip('Ocean HRMS Monitor is running');
     tray.setContextMenu(Menu.buildFromTemplate([
-      { label: 'Open Ocean HRMS Monitor', click: () => showMonitorWindow() },
+      { label: 'Open Ocean HRMS', click: () => showMonitorWindow() },
+      { label: 'Reload', click: () => { if (mainWindow && !mainWindow.isDestroyed()) loadHrms(); else showMonitorWindow(); } },
       { type: 'separator' },
       { label: 'Quit', click: () => { app.isQuiting = true; app.quit(); } },
     ]));
@@ -410,7 +575,7 @@ app.whenReady().then(() => {
   powerMonitor.on('suspend', () => { isSuspended = true; stopCaptureLoop(); });
   powerMonitor.on('resume', () => { isSuspended = false; syncStatusAndHeartbeat(); });
 
-  heartbeatTimer = setInterval(syncStatusAndHeartbeat, 30000);
+  heartbeatTimer = setInterval(syncStatusAndHeartbeat, 10000);
   retryTimer = setInterval(flushUploadQueue, 60000);
   activityTimer = setInterval(sampleActiveWindow, 5000);
   syncStatusAndHeartbeat();
