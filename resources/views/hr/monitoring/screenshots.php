@@ -19,7 +19,7 @@
 <div class="panel mb-3">
   <div class="panel-body">
     <strong>Desktop Monitor app</strong>
-    <p class="mb-2 text-muted">Employees should install and keep <code>Ocean-HRMS-Monitor.exe</code> open on their PC. After the app opens, they can connect with employee email/code and password, then Punch In on the same PC. Screenshot capture starts after Punch In. The app window and tray icon stay visible while it runs.</p>
+    <p class="mb-2 text-muted">Install <code>Ocean-HRMS-Monitor.exe</code> on that employee's own PC and keep it open. Connect the app with that employee's email/code and password, then Punch In on the same computer. Screenshots are taken from the PC where the app is running. Device shows the Windows PC name, not the employee name.</p>
     <a href="<?= e(asset('downloads/Ocean-HRMS-Monitor.exe')) ?>" class="btn btn-sm btn-outline-secondary" download>
       <i class="fa-solid fa-file-arrow-down me-1"></i> Ocean-HRMS-Monitor.exe (~68 MB)
     </a>
@@ -66,11 +66,12 @@
             <th>Punch Out</th>
             <th>Screenshots</th>
             <th>Status</th>
+            <th></th>
           </tr>
         </thead>
         <tbody>
           <?php if (empty($sessions)): ?>
-            <tr><td colspan="6" class="text-center text-muted py-4">No monitoring sessions found for <?= e($date) ?>.</td></tr>
+            <tr><td colspan="7" class="text-center text-muted py-4">No monitoring sessions found for <?= e($date) ?>.</td></tr>
           <?php else: foreach ($sessions as $s): ?>
             <tr>
               <td><strong><?= e($s['first_name'] . ' ' . $s['last_name']) ?></strong><br><small class="text-muted"><?= e($s['employee_code']) ?></small></td>
@@ -94,6 +95,14 @@
                   };
                 ?>
                 <span class="badge <?= $badge ?>"><?= e(ucfirst($s['status'])) ?></span>
+              </td>
+              <td class="text-end">
+                <?php if (!empty($s['device_id'])): ?>
+                  <form method="post" action="<?= url('monitoring/devices/' . (int) $s['device_id'] . '/revoke') ?>" onsubmit="return confirm('Revoke this PC from the employee? Screenshots from this PC will stop.');">
+                    <?= csrf_field() ?>
+                    <button class="btn btn-sm btn-outline-danger">Revoke PC</button>
+                  </form>
+                <?php endif; ?>
               </td>
             </tr>
           <?php endforeach; endif; ?>

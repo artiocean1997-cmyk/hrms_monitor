@@ -165,30 +165,11 @@ async function syncStatusAndHeartbeat() {
   if (!state.serverUrl) return;
   try {
     if (!state.token) {
-      const autoRes = await apiFetch('/api/monitoring/auto-connect', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          device_uuid: state.deviceUuid,
-          device_name: os.hostname(),
-          platform: os.platform(),
-          os_version: os.release(),
-          app_version: app.getVersion(),
-        }),
-      });
-      if (autoRes.connected && autoRes.token) {
-        state.token = autoRes.token;
-        state.deviceId = autoRes.device_id;
-        state.employee = autoRes.employee;
-        state.hasConsent = true;
-        saveConfig();
-      } else {
-        state.shouldMonitor = false;
-        state.sessionStatus = 'waiting_for_punch_in';
-        state.lastError = null;
-        broadcastState();
-        return;
-      }
+      state.shouldMonitor = false;
+      state.sessionStatus = 'waiting_for_punch_in';
+      state.lastError = null;
+      broadcastState();
+      return;
     }
 
     const idleSec = powerMonitor.getSystemIdleTime();

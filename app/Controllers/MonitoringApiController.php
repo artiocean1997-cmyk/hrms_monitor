@@ -63,72 +63,33 @@ class MonitoringApiController extends Controller
             return;
         }
 
-        $empId = 0;
+        // Only reconnect a PC that was already paired with employee login.
+        // Never guess the employee from shared office IP or whoever punched in last.
         $existing = Database::first(
-            "SELECT id, employee_id FROM employee_monitoring_devices WHERE device_uuid = ? AND is_active = 1 AND revoked_at IS NULL LIMIT 1",
+            "SELECT id, employee_id FROM employee_monitoring_devices
+             WHERE device_uuid = ? AND is_active = 1 AND revoked_at IS NULL
+             ORDER BY COALESCE(last_seen_at, created_at) DESC LIMIT 1",
             [$deviceUuid]
         );
-        if ($existing) {
-            $empId = (int) $existing['employee_id'];
-        } else {
-            // Match today's active punch-in from the same IP address
-            $today = date('Y-m-d');
-            $log = Database::first(
-                "SELECT al.employee_id
-                 FROM attendance_logs al
-                 JOIN attendance a ON a.employee_id = al.employee_id AND a.attendance_date = ?
-                 WHERE al.punch_type = 'in' AND DATE(al.punched_at) = ? AND al.ip_address = ?
-                   AND a.punch_in IS NOT NULL AND a.punch_out IS NULL
-                 ORDER BY al.id DESC LIMIT 1",
-                [$today, $today, $ip]
-            );
-            if ($log) {
-                $empId = (int) $log['employee_id'];
-            } elseif (in_array($ip, ['127.0.0.1', '::1'], true)) {
-                $portalEmpId = (int) Database::value("SELECT setting_value FROM settings WHERE setting_key = 'last_portal_employee_id'");
-                if ($portalEmpId > 0) {
-                    $activeAtt = Database::first(
-                        "SELECT employee_id FROM attendance WHERE employee_id = ? AND attendance_date = ? AND punch_in IS NOT NULL AND punch_out IS NULL LIMIT 1",
-                        [$portalEmpId, $today]
-                    );
-                    if ($activeAtt) {
-                        $empId = (int) $activeAtt['employee_id'];
-                    }
-                }
-                if ($empId <= 0) {
-                    $activeAtt = Database::first(
-                        "SELECT employee_id FROM attendance WHERE attendance_date = ? AND punch_in IS NOT NULL AND punch_out IS NULL ORDER BY id DESC LIMIT 1",
-                        [$today]
-                    );
-                    if ($activeAtt) {
-                        $empId = (int) $activeAtt['employee_id'];
-                    }
-                }
-            }
-        }
-
-        if ($empId <= 0) {
-            $this->json(['ok' => true, 'connected' => false, 'should_monitor' => false, 'message' => 'Waiting for Punch In...']);
+        if (!$existing) {
+            $this->json([
+                'ok' => true,
+                'connected' => false,
+                'should_monitor' => false,
+                'message' => 'Connect this device with employee login.',
+            ]);
             return;
         }
+        $empId = (int) $existing['employee_id'];
 
         $plainToken = bin2hex(random_bytes(32));
         $tokenHash = hash('sha256', $plainToken);
 
-        if ($existing) {
-            Database::run(
-                "UPDATE employee_monitoring_devices SET device_name = ?, platform = ?, os_version = ?, app_version = ?, token_hash = ?, last_seen_at = NOW(), last_ip = ? WHERE id = ?",
-                [$deviceName, $platform, $osVersion, $appVersion, $tokenHash, $ip, $existing['id']]
-            );
-            $deviceId = (int) $existing['id'];
-        } else {
-            Database::run(
-                "INSERT INTO employee_monitoring_devices (company_id, employee_id, device_uuid, device_name, platform, os_version, app_version, token_hash, is_active, last_seen_at, last_ip, created_at)
-                 VALUES (1, ?, ?, ?, ?, ?, ?, ?, 1, NOW(), ?, NOW())",
-                [$empId, $deviceUuid, $deviceName, $platform, $osVersion, $appVersion, $tokenHash, $ip]
-            );
-            $deviceId = (int) Database::connect()->lastInsertId();
-        }
+        Database::run(
+            "UPDATE employee_monitoring_devices SET device_name = ?, platform = ?, os_version = ?, app_version = ?, token_hash = ?, last_seen_at = NOW(), last_ip = ? WHERE id = ?",
+            [$deviceName, $platform, $osVersion, $appVersion, $tokenHash, $ip, $existing['id']]
+        );
+        $deviceId = (int) $existing['id'];
 
         if (!MonitoringService::hasConsent($empId)) {
             Database::run(
@@ -140,7 +101,7 @@ class MonitoringApiController extends Controller
 
         $emp = Database::first("SELECT id, first_name, last_name, employee_code FROM employees WHERE id = ?", [$empId]);
         $session = MonitoringService::getActiveSession($empId);
-        if ($session && empty($session['device_id'])) {
+        if ($session) {
             Database::run("UPDATE employee_monitoring_sessions SET device_id = ? WHERE id = ?", [$deviceId, $session['id']]);
             $session['device_id'] = $deviceId;
         }
@@ -199,6 +160,21 @@ class MonitoringApiController extends Controller
         $plainToken = bin2hex(random_bytes(32));
         $tokenHash = hash('sha256', $plainToken);
 
+        // One physical PC belongs to one employee at a time.
+        $otherDevices = Database::all(
+            "SELECT id FROM employee_monitoring_devices
+             WHERE device_uuid = ? AND employee_id <> ? AND is_active = 1 AND revoked_at IS NULL",
+            [$deviceUuid, $empId]
+        );
+        foreach ($otherDevices as $other) {
+            Database::run(
+                "UPDATE employee_monitoring_devices
+                 SET is_active = 0, revoked_at = NOW(), token_hash = ?
+                 WHERE id = ?",
+                [hash('sha256', bin2hex(random_bytes(32))), (int) $other['id']]
+            );
+        }
+
         $existing = Database::first(
             "SELECT id FROM employee_monitoring_devices WHERE employee_id = ? AND device_uuid = ? LIMIT 1",
             [$empId, $deviceUuid]
@@ -224,7 +200,7 @@ class MonitoringApiController extends Controller
         activity_log('monitoring', 'device_paired', ['employee_id' => $empId, 'device_id' => $deviceId, 'platform' => $platform]);
 
         $session = MonitoringService::getActiveSession($empId);
-        if ($session && empty($session['device_id'])) {
+        if ($session) {
             Database::run("UPDATE employee_monitoring_sessions SET device_id = ? WHERE id = ?", [$deviceId, $session['id']]);
         }
 
@@ -279,7 +255,7 @@ class MonitoringApiController extends Controller
         $hasConsent = MonitoringService::hasConsent($empId);
         $interval = MonitoringService::getCaptureIntervalMinutes();
 
-        if ($session && empty($session['device_id'])) {
+        if ($session) {
             Database::run("UPDATE employee_monitoring_sessions SET device_id = ? WHERE id = ?", [$device['id'], $session['id']]);
         }
 
@@ -316,7 +292,7 @@ class MonitoringApiController extends Controller
 
         if ($session) {
             Database::run(
-                "UPDATE employee_monitoring_sessions SET last_heartbeat_at = NOW(), last_activity_percent = COALESCE(?, last_activity_percent), device_id = COALESCE(device_id, ?) WHERE id = ?",
+                "UPDATE employee_monitoring_sessions SET last_heartbeat_at = NOW(), last_activity_percent = COALESCE(?, last_activity_percent), device_id = ? WHERE id = ?",
                 [$activity, $device['id'], $session['id']]
             );
         }

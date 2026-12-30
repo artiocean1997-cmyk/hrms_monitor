@@ -32,7 +32,7 @@ class MonitoringController extends Controller
         $sessionParams = [$date];
         $sessionSql = "SELECT s.*, e.employee_code, e.first_name, e.last_name,
                               a.attendance_date, a.punch_in, a.punch_out,
-                              d.device_name, d.platform, d.os_version
+                              d.id AS device_id, d.device_name, d.platform, d.os_version
                        FROM employee_monitoring_sessions s
                        JOIN employees e ON e.id = s.employee_id
                        JOIN attendance a ON a.id = s.attendance_id
