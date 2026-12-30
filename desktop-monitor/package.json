@@ -30,10 +30,23 @@
       "default-config.json"
     ],
     "win": {
-      "target": ["portable"],
+      "target": ["nsis"],
       "icon": "icon.png",
       "signAndEditExecutable": false,
-      "artifactName": "Ocean-HRMS-Monitor.${ext}"
+      "artifactName": "Ocean-HRMS-Monitor-Setup.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowElevation": true,
+      "allowToChangeInstallationDirectory": false,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Ocean HRMS Monitor",
+      "runAfterFinish": true,
+      "deleteAppDataOnUninstall": false,
+      "installerLanguages": ["en_US"],
+      "artifactName": "Ocean-HRMS-Monitor-Setup.${ext}"
     },
     "mac": {
       "target": ["dmg"],

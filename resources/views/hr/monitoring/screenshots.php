@@ -4,9 +4,9 @@
     <p>Authorized desktop screenshots captured during active attendance</p>
   </div>
   <div class="d-flex gap-2">
-    <?php if (is_file(BASE_PATH . '/public/downloads/Ocean-HRMS-Monitor.exe')): ?>
-      <a href="<?= e(asset('downloads/Ocean-HRMS-Monitor.exe')) ?>" class="btn btn-sm btn-brand" download>
-        <i class="fa-solid fa-download me-1"></i> Download Monitor EXE
+    <?php if (is_file(BASE_PATH . '/public/downloads/Ocean-HRMS-Monitor-Setup.exe')): ?>
+      <a href="<?= e(asset('downloads/Ocean-HRMS-Monitor-Setup.exe')) ?>" class="btn btn-sm btn-brand" download>
+        <i class="fa-solid fa-download me-1"></i> Download Monitor Setup
       </a>
     <?php endif; ?>
     <a href="<?= url('monitoring/activity-levels?date=' . urlencode($date)) ?>" class="btn btn-sm btn-outline-secondary">
@@ -15,13 +15,13 @@
   </div>
 </div>
 
-<?php if (is_file(BASE_PATH . '/public/downloads/Ocean-HRMS-Monitor.exe')): ?>
+<?php if (is_file(BASE_PATH . '/public/downloads/Ocean-HRMS-Monitor-Setup.exe')): ?>
 <div class="panel mb-3">
   <div class="panel-body">
     <strong>Desktop Monitor app</strong>
-    <p class="mb-2 text-muted">Install <code>Ocean-HRMS-Monitor.exe</code> on that employee's own PC and keep it open. The employee logs in and punches in inside this app. Chrome is not required. Screenshots start after Punch In and are taken from the PC where the app is running. Device shows the Windows PC name, not the employee name.</p>
-    <a href="<?= e(asset('downloads/Ocean-HRMS-Monitor.exe')) ?>" class="btn btn-sm btn-outline-secondary" download>
-      <i class="fa-solid fa-file-arrow-down me-1"></i> Ocean-HRMS-Monitor.exe (~68 MB)
+    <p class="mb-2 text-muted">Download <code>Ocean-HRMS-Monitor-Setup.exe</code> on that employee's own PC and run the installer. After install, open <b>Ocean HRMS Monitor</b> from the Desktop or Start Menu. The employee logs in and punches in inside this app. Chrome is not required. Keep the app open during work. Screenshots start after Punch In and are taken from the PC where the app is running. Device shows the Windows PC name, not the employee name.</p>
+    <a href="<?= e(asset('downloads/Ocean-HRMS-Monitor-Setup.exe')) ?>" class="btn btn-sm btn-outline-secondary" download>
+      <i class="fa-solid fa-file-arrow-down me-1"></i> Ocean-HRMS-Monitor-Setup.exe
     </a>
   </div>
 </div>

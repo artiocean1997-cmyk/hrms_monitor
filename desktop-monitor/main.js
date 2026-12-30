@@ -563,6 +563,12 @@ app.whenReady().then(() => {
   if (!gotLock) return;
   logLine('app ready');
   Menu.setApplicationMenu(null);
+  if (app.isPackaged && process.platform === 'win32') {
+    app.setLoginItemSettings({
+      openAtLogin: true,
+      path: process.execPath,
+    });
+  }
   loadConfig();
   ensureDirs();
   updateQueueCount();
