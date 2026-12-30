@@ -120,6 +120,30 @@ class MonitoringService
         return $row && (int) $row['accepted'] === 1 && empty($row['revoked_at']);
     }
 
+    /** Record consent when the employee connects the desktop monitor with their login. */
+    public static function ensureConsent(int $employeeId, ?int $deviceId = null, int $companyId = 1): bool
+    {
+        if (self::hasConsent($employeeId)) {
+            return true;
+        }
+
+        $row = Database::first(
+            "SELECT accepted, revoked_at FROM employee_monitoring_consents WHERE employee_id = ? ORDER BY id DESC LIMIT 1",
+            [$employeeId]
+        );
+        // Do not override an explicit decline.
+        if ($row && (int) $row['accepted'] === 0 && empty($row['revoked_at'])) {
+            return false;
+        }
+
+        Database::run(
+            "INSERT INTO employee_monitoring_consents (company_id, employee_id, device_id, consent_version, accepted, accepted_at, ip_address, user_agent)
+             VALUES (?, ?, ?, '1.0', 1, NOW(), ?, 'Electron-Pair')",
+            [$companyId, $employeeId, $deviceId, client_ip()]
+        );
+        return true;
+    }
+
     public static function purgeExpiredScreenshots(int $retentionDays = 90): int
     {
         $cutoff = date('Y-m-d H:i:s', time() - ($retentionDays * 86400));

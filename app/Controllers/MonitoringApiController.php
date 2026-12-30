@@ -198,6 +198,7 @@ class MonitoringApiController extends Controller
         }
 
         activity_log('monitoring', 'device_paired', $deviceId, null, ['employee_id' => $empId, 'platform' => $platform]);
+        MonitoringService::ensureConsent($empId, $deviceId, $companyId);
 
         $session = MonitoringService::getActiveSession($empId);
         if ($session) {
@@ -252,6 +253,7 @@ class MonitoringApiController extends Controller
 
         $empId = (int) $device['employee_id'];
         $session = MonitoringService::getActiveSession($empId);
+        MonitoringService::ensureConsent($empId, (int) $device['id'], (int) $device['company_id']);
         $hasConsent = MonitoringService::hasConsent($empId);
         $interval = MonitoringService::getCaptureIntervalMinutes();
 
@@ -289,6 +291,7 @@ class MonitoringApiController extends Controller
 
         $empId = (int) $device['employee_id'];
         $session = MonitoringService::getActiveSession($empId);
+        MonitoringService::ensureConsent($empId, (int) $device['id'], (int) $device['company_id']);
 
         if ($session) {
             Database::run(
@@ -415,6 +418,7 @@ class MonitoringApiController extends Controller
             $this->json(['ok' => false, 'message' => 'No active attendance/monitoring session. Capture rejected.'], 403);
             return;
         }
+        MonitoringService::ensureConsent($empId, (int) $device['id'], $companyId);
         if (!MonitoringService::hasConsent($empId)) {
             $this->json(['ok' => false, 'message' => 'Employee consent required.'], 403);
             return;
