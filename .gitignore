@@ -27,3 +27,7 @@ Desktop.ini
 storage/app/private/employee-screenshots/
 desktop-monitor/node_modules/
 desktop-monitor/dist/
+desktop-monitor/dist2/
+desktop-monitor/dist3/
+desktop-monitor/dist4/
+public/downloads/*.exe

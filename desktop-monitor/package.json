@@ -20,8 +20,19 @@
     "directories": {
       "output": "dist"
     },
+    "files": [
+      "main.js",
+      "preload.js",
+      "renderer.html",
+      "icon.png",
+      "logo.png",
+      "default-config.json"
+    ],
     "win": {
-      "target": ["nsis"]
+      "target": ["portable"],
+      "icon": "icon.png",
+      "signAndEditExecutable": false,
+      "artifactName": "Ocean-HRMS-Monitor.${ext}"
     },
     "mac": {
       "target": ["dmg"],

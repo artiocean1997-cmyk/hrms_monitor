@@ -1,4 +1,4 @@
-const { app, BrowserWindow, Tray, Menu, desktopCapturer, screen, ipcMain, powerMonitor } = require('electron');
+const { app, BrowserWindow, Tray, Menu, desktopCapturer, screen, ipcMain, powerMonitor, nativeImage } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const os = require('os');
@@ -7,6 +7,13 @@ const { execFile } = require('child_process');
 
 const CONFIG_FILE = path.join(app.getPath('userData'), 'config.json');
 const QUEUE_DIR = path.join(app.getPath('userData'), 'encrypted-queue');
+const LOG_FILE = path.join(app.getPath('userData'), 'monitor.log');
+
+function logLine(message) {
+  try {
+    fs.appendFileSync(LOG_FILE, `[${new Date().toISOString()}] ${message}\n`);
+  } catch (_) {}
+}
 
 let mainWindow = null;
 let tray = null;
@@ -18,8 +25,10 @@ let isSuspended = false;
 let currentActivity = null;
 let pendingActivities = [];
 
+const DEFAULT_SERVER_URL = 'http://localhost/newhrms';
+
 let state = {
-  serverUrl: 'http://localhost/newhrms',
+  serverUrl: DEFAULT_SERVER_URL,
   token: '',
   deviceId: null,
   deviceUuid: '',
@@ -43,13 +52,25 @@ function getOrCreateDeviceUuid() {
   return crypto.createHash('sha256').update(os.hostname() + '|' + os.platform() + '|' + os.arch()).digest('hex').slice(0, 32);
 }
 
+function loadBundledDefault() {
+  try {
+    const bundled = path.join(__dirname, 'default-config.json');
+    if (fs.existsSync(bundled)) {
+      const saved = JSON.parse(fs.readFileSync(bundled, 'utf8'));
+      if (saved.serverUrl) state.serverUrl = String(saved.serverUrl).replace(/\/+$/, '');
+    }
+  } catch (_) {}
+}
+
 function loadConfig() {
+  loadBundledDefault();
   try {
     if (fs.existsSync(CONFIG_FILE)) {
       const saved = JSON.parse(fs.readFileSync(CONFIG_FILE, 'utf8'));
       state = { ...state, ...saved };
     }
   } catch (_) {}
+  if (!state.serverUrl) state.serverUrl = DEFAULT_SERVER_URL;
   state.deviceUuid = getOrCreateDeviceUuid();
 }
 
@@ -158,7 +179,7 @@ async function syncStatusAndHeartbeat() {
     });
     const prevInterval = state.intervalMinutes;
     state.shouldMonitor = !!res.should_monitor;
-    state.sessionStatus = res.session_status || 'stopped';
+    state.sessionStatus = res.session_status || res.status || 'stopped';
     state.intervalMinutes = res.interval_minutes || 5;
     state.lastError = null;
 
@@ -298,13 +319,23 @@ async function flushUploadQueue() {
   updateQueueCount();
 }
 
+function appIcon() {
+  const iconPath = path.join(__dirname, 'icon.png');
+  if (fs.existsSync(iconPath)) {
+    return nativeImage.createFromPath(iconPath);
+  }
+  return nativeImage.createEmpty();
+}
+
 function createWindow() {
   mainWindow = new BrowserWindow({
-    width: 480,
-    height: 600,
-    show: false,
+    width: 500,
+    height: 860,
+    show: true,
     resizable: false,
+    autoHideMenuBar: true,
     title: 'Ocean HRMS Monitor',
+    icon: appIcon(),
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,
@@ -316,15 +347,63 @@ function createWindow() {
     if (!app.isQuiting) {
       e.preventDefault();
       mainWindow.hide();
+      logLine('window hidden to tray');
     }
+  });
+  mainWindow.on('closed', () => {
+    logLine('window closed');
+    mainWindow = null;
+  });
+  logLine('window created');
+}
+
+function showMonitorWindow() {
+  if (!mainWindow || mainWindow.isDestroyed()) {
+    createWindow();
+  }
+  mainWindow.show();
+  mainWindow.focus();
+}
+
+function createTray() {
+  try {
+    const image = appIcon();
+    const trayImage = image.isEmpty() ? nativeImage.createEmpty() : image.resize({ width: 16, height: 16 });
+    tray = new Tray(trayImage);
+    tray.setToolTip('Ocean HRMS Monitor is running');
+    tray.setContextMenu(Menu.buildFromTemplate([
+      { label: 'Open Ocean HRMS Monitor', click: () => showMonitorWindow() },
+      { type: 'separator' },
+      { label: 'Quit', click: () => { app.isQuiting = true; app.quit(); } },
+    ]));
+    tray.on('double-click', () => showMonitorWindow());
+    logLine('tray created');
+  } catch (err) {
+    logLine('tray error: ' + err.message);
+  }
+}
+
+const gotLock = app.requestSingleInstanceLock();
+if (!gotLock) {
+  app.quit();
+} else {
+  app.on('second-instance', () => {
+    showMonitorWindow();
   });
 }
 
 app.whenReady().then(() => {
+  if (!gotLock) return;
+  logLine('app ready');
+  Menu.setApplicationMenu(null);
   loadConfig();
   ensureDirs();
   updateQueueCount();
   createWindow();
+  createTray();
+  app.on('window-all-closed', (e) => {
+    if (!app.isQuiting) e.preventDefault();
+  });
 
   powerMonitor.on('suspend', () => { isSuspended = true; stopCaptureLoop(); });
   powerMonitor.on('resume', () => { isSuspended = false; syncStatusAndHeartbeat(); });
@@ -333,6 +412,10 @@ app.whenReady().then(() => {
   retryTimer = setInterval(flushUploadQueue, 60000);
   activityTimer = setInterval(sampleActiveWindow, 5000);
   syncStatusAndHeartbeat();
+});
+
+process.on('uncaughtException', (err) => {
+  logLine('uncaughtException: ' + (err && err.stack ? err.stack : err));
 });
 
 function extractDescription(title, appName, url) {
@@ -444,6 +527,20 @@ async function sampleActiveWindow() {
 }
 
 ipcMain.handle('get-state', () => state);
+
+ipcMain.handle('set-server-url', async (_e, serverUrl) => {
+  const next = String(serverUrl || '').trim().replace(/\/+$/, '');
+  if (!next) throw new Error('Server URL is required');
+  state.serverUrl = next;
+  state.token = '';
+  state.deviceId = null;
+  state.employee = null;
+  state.shouldMonitor = false;
+  saveConfig();
+  stopCaptureLoop();
+  await syncStatusAndHeartbeat();
+  return state;
+});
 
 ipcMain.handle('pair-device', async (_e, { serverUrl, email, password }) => {
   state.serverUrl = serverUrl.trim();
