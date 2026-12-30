@@ -12,7 +12,7 @@ const LOG_FILE = path.join(app.getPath('userData'), 'monitor.log');
 function logLine(message) {
   try {
     fs.appendFileSync(LOG_FILE, `[${new Date().toISOString()}] ${message}\n`);
-  } catch (_) {}
+  } catch (_) { }
 }
 
 let mainWindow = null;
@@ -25,7 +25,7 @@ let isSuspended = false;
 let currentActivity = null;
 let pendingActivities = [];
 
-const DEFAULT_SERVER_URL = 'http://localhost/newhrms';
+const DEFAULT_SERVER_URL = 'https://monitoring-hrms.oceanhub.co.in';
 
 let state = {
   serverUrl: DEFAULT_SERVER_URL,
@@ -59,7 +59,7 @@ function loadBundledDefault() {
       const saved = JSON.parse(fs.readFileSync(bundled, 'utf8'));
       if (saved.serverUrl) state.serverUrl = String(saved.serverUrl).replace(/\/+$/, '');
     }
-  } catch (_) {}
+  } catch (_) { }
 }
 
 function loadConfig() {
@@ -69,7 +69,7 @@ function loadConfig() {
       const saved = JSON.parse(fs.readFileSync(CONFIG_FILE, 'utf8'));
       state = { ...state, ...saved };
     }
-  } catch (_) {}
+  } catch (_) { }
   if (!state.serverUrl) state.serverUrl = DEFAULT_SERVER_URL;
   state.deviceUuid = getOrCreateDeviceUuid();
 }

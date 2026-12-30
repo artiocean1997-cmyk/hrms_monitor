@@ -1,5 +1,7 @@
 # Local / live secrets — never commit
 app/Config/env.php
+app/Config/app.php
+app/Config/database.php
 
 # Uploads & runtime data
 storage/uploads/
