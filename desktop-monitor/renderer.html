@@ -279,6 +279,14 @@
       background: #111;
     }
 
+    button:disabled,
+    button:disabled:hover {
+      opacity: 0.55;
+      cursor: not-allowed;
+      box-shadow: none;
+      background: #211F23;
+    }
+
     .error {
       color: #dc2626;
       font-size: 12px;
@@ -371,7 +379,7 @@
         <div id="pairErr" class="error"></div>
       </div>
 
-      <button id="pauseBtn" class="secondary hidden">Pause Monitoring</button>
+      <button id="pauseBtn" class="secondary hidden" disabled title="Employees cannot pause monitoring">Pause Monitoring</button>
       <button id="resumeBtn" class="hidden">Resume Monitoring</button>
       <div id="statusErr" class="error"></div>
     </div>
@@ -417,13 +425,13 @@
       document.getElementById('lastCapTxt').textContent = s.lastCaptureAt || '—';
       document.getElementById('statusErr').textContent = s.lastError || '';
       document.getElementById('pauseBtn').classList.toggle('hidden', s.sessionStatus !== 'active');
+      document.getElementById('pauseBtn').disabled = true;
       document.getElementById('resumeBtn').classList.toggle('hidden', s.sessionStatus !== 'paused');
       if (document.activeElement !== document.getElementById('serverUrl')) {
         document.getElementById('serverUrl').value = s.serverUrl || '';
       }
     }
 
-    document.getElementById('pauseBtn').onclick = async () => render(await window.hrmsMonitor.pauseMonitoring());
     document.getElementById('resumeBtn').onclick = async () => render(await window.hrmsMonitor.resumeMonitoring());
     document.getElementById('saveUrlBtn').onclick = async () => {
       try {

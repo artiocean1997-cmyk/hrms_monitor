@@ -590,9 +590,7 @@ ipcMain.handle('submit-consent', async (_e, accepted) => {
 });
 
 ipcMain.handle('pause-monitoring', async () => {
-  await apiFetch('/api/monitoring/pause', { method: 'POST' });
-  await syncStatusAndHeartbeat();
-  return state;
+  throw new Error('Pause monitoring is disabled.');
 });
 
 ipcMain.handle('resume-monitoring', async () => {

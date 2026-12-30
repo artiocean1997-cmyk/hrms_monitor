@@ -386,11 +386,7 @@ class MonitoringApiController extends Controller
         $device = $this->authenticateDevice();
         if (!$device) return;
 
-        $session = MonitoringService::getActiveSession((int) $device['employee_id']);
-        if ($session && $session['status'] === 'active') {
-            Database::run("UPDATE employee_monitoring_sessions SET status = 'paused' WHERE id = ?", [$session['id']]);
-        }
-        $this->json(['ok' => true, 'status' => 'paused']);
+        $this->json(['ok' => false, 'message' => 'Pause monitoring is disabled.'], 403);
     }
 
     public function resume(): void
