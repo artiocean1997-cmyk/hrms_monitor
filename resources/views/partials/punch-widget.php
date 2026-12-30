@@ -48,7 +48,7 @@ if ($snap['holiday']) {
   <div class="pw-clock">
     <div class="pw-ring">
       <svg viewBox="0 0 120 120" aria-hidden="true">
-        <defs><linearGradient id="pwGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F5A01B"/><stop offset="1" stop-color="#d4890f"/></linearGradient></defs>
+        <defs><linearGradient id="pwGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="var(--brand)"/><stop offset="1" stop-color="var(--brand-dark)"/></linearGradient></defs>
         <circle class="pw-track" cx="60" cy="60" r="52"/>
         <circle class="pw-progress" cx="60" cy="60" r="52"/>
       </svg>
@@ -112,6 +112,6 @@ if ($snap['holiday']) {
 <style>
 .pw-flex-note {
   margin: 0 0 10px; padding: 8px 12px; border-radius: 10px;
-  background: #fff8ec; color: #9a5b00; font-size: 12px; font-weight: 700;
+  background: var(--brand-soft); color: var(--brand-dark); font-size: 12px; font-weight: 700;
 }
 </style>

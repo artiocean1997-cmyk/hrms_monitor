@@ -8,6 +8,8 @@ use App\Services\Letterhead;
 class SettingController extends Controller
 {
     private const IMAGE_MIMES = ['image/png', 'image/jpeg', 'image/webp'];
+    private const LOGO_MIMES = ['image/png', 'image/jpeg', 'image/webp', 'image/gif'];
+    private const FAVICON_MIMES = ['image/png', 'image/jpeg', 'image/webp', 'image/x-icon', 'image/vnd.microsoft.icon'];
 
     public function index(): void
     {
@@ -42,6 +44,19 @@ class SettingController extends Controller
         }
         $timing = trim((string) $this->input('screenshot_capture_timing', ''));
         $this->put('screenshot_capture_timing', $timing === '' ? '' : (string) max(0, (int) $timing));
+
+        $current = settings_all();
+        try {
+            $this->saveBrandImage('company_logo', 'company_logo_', self::LOGO_MIMES, $current);
+            $this->saveBrandImage('company_favicon', 'company_favicon_', self::FAVICON_MIMES, $current);
+        } catch (\RuntimeException $e) {
+            settings_all(true);
+            $this->flash('error', $e->getMessage());
+            $this->redirect('settings');
+        }
+
+        settings_all(true);
+        brand_theme_refresh();
         activity_log('settings', 'updated');
         $this->flash('success', 'Settings saved.');
         $this->redirect('settings');
@@ -107,10 +122,38 @@ class SettingController extends Controller
         )->execute([$key, $value]);
     }
 
+    private function saveBrandImage(string $key, string $prefix, array $mimes, array $current): void
+    {
+        if ($this->input('remove_' . $key)) {
+            $this->removeBrandImage($current[$key] ?? '');
+            $this->put($key, '');
+        }
+        $path = store_upload($_FILES[$key] ?? null, 'public/assets/uploads/logo', $mimes, $prefix, 2 * 1024 * 1024);
+        if ($path) {
+            $this->removeBrandImage($current[$key] ?? '');
+            $this->put($key, substr($path, strlen('public/')));
+        }
+    }
+
     private function removeImage(string $relative): void
     {
         $file = BASE_PATH . '/public/' . $relative;
         if ($relative && str_starts_with($relative, 'assets/uploads/letterhead/') && is_file($file)) {
+            @unlink($file);
+        }
+    }
+
+    private function removeBrandImage(string $relative): void
+    {
+        $relative = ltrim($relative, '/');
+        $file = BASE_PATH . '/public/' . $relative;
+        $default = brand_default_logo_path();
+        if (
+            $relative
+            && $relative !== $default
+            && str_starts_with($relative, 'assets/uploads/logo/')
+            && is_file($file)
+        ) {
             @unlink($file);
         }
     }

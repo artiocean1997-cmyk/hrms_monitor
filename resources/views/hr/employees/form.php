@@ -45,7 +45,7 @@ $tabs = [
 <div class="page-head">
   <div>
     <h1><?= $isEdit ? 'Edit Employee' : 'Add Employee' ?></h1>
-    <p><?= $isEdit ? e(trim(($e['first_name'] ?? '') . ' ' . ($e['last_name'] ?? ''))) . ' · ' . e($e['employee_code'] ?? '') : 'Employee master form · Ocean Infotech' ?></p>
+    <p><?= $isEdit ? e(trim(($e['first_name'] ?? '') . ' ' . ($e['last_name'] ?? ''))) . ' · ' . e($e['employee_code'] ?? '') : 'Employee master form · ' . e(setting('company_name', 'AONExperts')) ?></p>
   </div>
   <div class="d-flex gap-2">
     <a href="<?= url('employees') ?>" class="btn btn-sm btn-outline-ink"><i class="fa-solid fa-arrow-left me-1"></i>Employee List</a>

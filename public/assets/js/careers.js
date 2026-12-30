@@ -558,7 +558,8 @@
   });
 
   function alertErr(msg) {
-    if (window.Swal) Swal.fire({ icon: 'error', title: 'Please check', text: msg, confirmButtonColor: '#F5A01B' });
+    const brand = (getComputedStyle(document.documentElement).getPropertyValue('--brand') || '#F5A01B').trim() || '#F5A01B';
+    if (window.Swal) Swal.fire({ icon: 'error', title: 'Please check', text: msg, confirmButtonColor: brand });
     else alert(msg);
   }
   function escapeHtml(s) {

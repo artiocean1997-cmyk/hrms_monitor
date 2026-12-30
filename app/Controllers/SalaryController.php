@@ -71,7 +71,7 @@ class SalaryController extends Controller
             'month' => $data['month'],
             'includeInterns' => $includeInterns,
             'letterhead' => \App\Services\Letterhead::config(),
-            'company' => $app['company'] ?? 'Ocean Infotech',
+            'company' => setting('company_name', $app['company'] ?? 'AONExperts'),
         ], null);
     }
 

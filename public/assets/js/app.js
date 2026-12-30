@@ -1,3 +1,7 @@
+function oceanBrandColor() {
+  return (getComputedStyle(document.documentElement).getPropertyValue('--brand') || '#F5A01B').trim() || '#F5A01B';
+}
+
 $(function () {
   /* ---------- Toastr (Armor-style) ---------- */
   if (window.toastr) {
@@ -164,7 +168,7 @@ $(function () {
       text: msg,
       icon: 'warning',
       showCancelButton: true,
-      confirmButtonColor: '#F5A01B',
+      confirmButtonColor: oceanBrandColor(),
       cancelButtonColor: '#64748b',
       confirmButtonText: 'Yes, continue',
       cancelButtonText: 'Cancel',
@@ -359,7 +363,7 @@ $(function () {
   $(document).on('click', '.js-punch', function () {
     const $btn = $(this), ask = $btn.data('confirm-punch');
     if (!ask) return sendPunch($btn);
-    Swal.fire({ title: 'Punch Out', text: ask, icon: 'question', showCancelButton: true, confirmButtonColor: '#F5A01B', cancelButtonColor: '#64748b', confirmButtonText: 'Yes, punch out', reverseButtons: true })
+    Swal.fire({ title: 'Punch Out', text: ask, icon: 'question', showCancelButton: true, confirmButtonColor: oceanBrandColor(), cancelButtonColor: '#64748b', confirmButtonText: 'Yes, punch out', reverseButtons: true })
       .then((r) => { if (r.isConfirmed) sendPunch($btn); });
   });
 

@@ -3,7 +3,7 @@ $num = fn($n) => number_format((float) $n, 1);
 $amt = fn($n) => '₹ ' . number_format((float) $n, 2);
 $t = $register['totals'];
 $back = url('salary/register?month=' . $month . ($includeInterns ? '&include_interns=1' : ''));
-$company = $company ?? 'Ocean Infotech';
+$company = $company ?? 'AONExperts';
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -11,9 +11,13 @@ $company = $company ?? 'Ocean Infotech';
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Salary Register · <?= e($register['label']) ?> · <?= e($company) ?></title>
+  <?php \App\Core\View::partial('partials/favicon'); ?>
   <style>
     :root {
-      --brand: #F5A01B;
+      --brand: <?= e(brand_theme()['primary']) ?>;
+      --brand-dark: <?= e(brand_theme()['deep']) ?>;
+      --brand-soft: <?= e(brand_theme()['soft']) ?>;
+      --brand-rgb: <?= e(brand_theme()['rgb']) ?>;
       --ink: #211F23;
       --green: #15803d;
       --red: #dc2626;
@@ -49,6 +53,8 @@ $company = $company ?? 'Ocean Infotech';
       box-shadow: 0 8px 24px rgba(0,0,0,.08); overflow: hidden; padding: 14px 16px 20px;
     }
     .head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; margin-bottom: 10px; border-bottom: 2px solid var(--brand); padding-bottom: 10px; }
+    .head-brand { display: flex; align-items: center; gap: 12px; }
+    .head-brand img { height: 42px; width: auto; max-width: 220px; object-fit: contain; }
     .head h1 { margin: 0; font-size: 16px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; }
     .head p { margin: 3px 0 0; color: #6b7280; font-weight: 600; }
     .meta { text-align: right; font-size: 10px; font-weight: 600; color: #6b7280; }
@@ -88,7 +94,7 @@ $company = $company ?? 'Ocean Infotech';
       background: #fffbeb; border: 1px solid #fde68a; color: #92400e; font-weight: 800; text-align: right;
     }
     tfoot th {
-      background: #fff7ea !important; color: var(--ink) !important; font-weight: 800;
+      background: var(--brand-soft, #fff4e5) !important; color: var(--ink) !important; font-weight: 800;
       border-top: 2px solid var(--brand);
     }
     .note { margin-top: 10px; color: #6b7280; font-size: 9px; font-weight: 600; }
@@ -116,10 +122,13 @@ $company = $company ?? 'Ocean Infotech';
 
 <div class="sheet">
   <div class="head">
-    <div>
-      <h1><?= e($company) ?></h1>
-      <p>Monthly Salary Register · Salaried Persons (Fixed)</p>
-      <p><?= e($register['formula']) ?></p>
+    <div class="head-brand">
+      <img src="<?= e(brand_logo()) ?>" alt="<?= e($company) ?>">
+      <div>
+        <h1><?= e($company) ?></h1>
+        <p>Monthly Salary Register · Salaried Persons (Fixed)</p>
+        <p><?= e($register['formula']) ?></p>
+      </div>
     </div>
     <div class="meta">
       <b><?= e($register['label']) ?></b>

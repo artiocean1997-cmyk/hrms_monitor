@@ -1,5 +1,5 @@
 <?php
-$company = setting('company_name', $app['company'] ?? 'Ocean Infotech');
+$company = setting('company_name', $app['company'] ?? 'AONExperts');
 $expires = date('d M Y, h:i A', strtotime($invite['expires_at']));
 $nextCode = $nextCode ?? '';
 ?>
@@ -10,6 +10,7 @@ $nextCode = $nextCode ?? '';
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="theme-color" content="#211F23">
   <title>Employee Details · <?= e($company) ?></title>
+  <?php \App\Core\View::partial('partials/favicon'); ?>
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -17,23 +18,24 @@ $nextCode = $nextCode ?? '';
   <link href="https://fonts.googleapis.com/css2?family=Cabin:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.min.css">
   <link rel="stylesheet" href="<?= asset('assets/css/careers.css') ?>">
+  <?php \App\Core\View::partial('partials/brand-theme'); ?>
   <style>
     .sf-code-ro {
-      background: #fff7ea !important; border-color: #fde7c2 !important;
-      color: #8a5200 !important; font-weight: 800; letter-spacing: .04em;
+      background: var(--brand-soft) !important; border-color: rgba(var(--brand-rgb), .28) !important;
+      color: var(--brand-dark) !important; font-weight: 800; letter-spacing: .04em;
     }
   </style>
 </head>
 <body>
 
 <header class="cr-top">
-  <img src="<?= asset($app['brand']['logo']) ?>" alt="<?= e($company) ?>">
+  <img src="<?= brand_logo() ?>" alt="<?= e($company) ?>">
 </header>
 
 <main class="cr-wrap">
 
   <section class="cr-card cr-intro" id="sfIntro">
-    <div class="cr-logo"><img src="<?= asset($app['brand']['logo']) ?>" alt=""></div>
+    <div class="cr-logo"><img src="<?= brand_logo() ?>" alt=""></div>
     <span class="cr-kicker">New employee registration</span>
     <h1><?= e($invite['title']) ?></h1>
     <p class="cr-sub"><?= e($company) ?></p>

@@ -13,12 +13,13 @@ $account = !empty($bank['account_number']) ? str_repeat('X', max(0, strlen($bank
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title><?= e('Salary Slip · ' . $slip['label'] . ' · ' . $e['employee_code']) ?></title>
+  <?php \App\Core\View::partial('partials/favicon'); ?>
   <?php \App\Core\View::partial('partials/letterhead-css', ['letterhead' => $lh]); ?>
   <style>
     body { font-size: 11.5px; }
     .ps-title { text-align: center; margin: 2mm 0 5mm; }
     .ps-title b { display: block; font-size: 15px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
-    .ps-title span { display: inline-block; margin-top: 1.5mm; background: var(--soft); color: #9a5b00; border: 1px solid #f7cf8f; border-radius: 20px; padding: .8mm 4mm; font-weight: 800; font-size: 11px; }
+    .ps-title span { display: inline-block; margin-top: 1.5mm; background: var(--soft); color: var(--brand); border: 1px solid rgba(var(--brand-rgb), .35); border-radius: 20px; padding: .8mm 4mm; font-weight: 800; font-size: 11px; }
     .ps-box { border: 1px solid var(--line); border-radius: 8px; overflow: hidden; margin-bottom: 5mm; }
     .ps-box h5 { margin: 0; padding: 2mm 4mm; background: var(--ink); color: #fff; font-size: 10.5px; letter-spacing: .08em; text-transform: uppercase; }
     .ps-info { display: grid; grid-template-columns: 1fr 1fr; }
@@ -38,7 +39,7 @@ $account = !empty($bank['account_number']) ? str_repeat('X', max(0, strlen($bank
     .ps-table .sep { border-left: 1px solid var(--line); }
     .ps-table tfoot td { font-weight: 800; background: #fafafa; border-top: 1px solid var(--line); }
     .ps-net { display: flex; justify-content: space-between; align-items: center; gap: 6mm; background: linear-gradient(90deg, var(--ink), #3a363d); color: #fff; border-radius: 8px; padding: 4mm 5mm; border-left: 6px solid var(--brand); }
-    .ps-net small { display: block; color: #f7cf8f; font-weight: 700; font-size: 10px; text-transform: uppercase; letter-spacing: .08em; }
+    .ps-net small { display: block; color: var(--soft); font-weight: 700; font-size: 10px; text-transform: uppercase; letter-spacing: .08em; }
     .ps-net b { font-size: 20px; font-weight: 800; }
     .ps-net .words { font-size: 11px; font-weight: 600; opacity: .9; text-align: right; max-width: 60%; }
     .ps-note { margin-top: 6mm; text-align: center; color: #6b7280; font-size: 10px; }

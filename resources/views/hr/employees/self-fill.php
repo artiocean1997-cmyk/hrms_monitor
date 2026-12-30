@@ -109,7 +109,7 @@ $company = setting('company_name', $app['company']);
 
       <div class="qr-poster" id="sfPoster">
         <div class="qr-poster-head">
-          <img src="<?= asset($app['brand']['logo']) ?>" alt="">
+          <img src="<?= brand_logo() ?>" alt="">
           <div><b><?= e($company) ?></b><small>Employee self-fill · Limited time</small></div>
         </div>
         <h2>SCAN TO FILL DETAILS</h2>

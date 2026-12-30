@@ -25,6 +25,7 @@ $cell = fn(string $label, $value) => '<div class="ef-cell"><span>' . e($label) .
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Employment Details · <?= e($e['employee_code']) ?></title>
+  <?php \App\Core\View::partial('partials/favicon'); ?>
   <?php \App\Core\View::partial('partials/letterhead-css', ['letterhead' => $lh]); ?>
   <style>
     body { font-size: 11px; }
@@ -37,7 +38,7 @@ $cell = fn(string $label, $value) => '<div class="ef-cell"><span>' . e($label) .
     .ef-photo span { color: #9ca3af; font-size: 9px; font-weight: 700; text-align: center; padding: 2mm; }
     .ef-title { text-align: center; margin: 2mm 0 4mm; }
     .ef-title b { display: block; font-size: 14px; letter-spacing: .1em; text-transform: uppercase; font-weight: 800; }
-    .ef-title span { display: inline-block; margin-top: 1.5mm; background: var(--soft); color: #9a5b00; border: 1px solid #f7cf8f; border-radius: 20px; padding: .6mm 3.5mm; font-weight: 800; font-size: 10.5px; }
+    .ef-title span { display: inline-block; margin-top: 1.5mm; background: var(--soft); color: var(--brand); border: 1px solid rgba(var(--brand-rgb), .35); border-radius: 20px; padding: .6mm 3.5mm; font-weight: 800; font-size: 10.5px; }
     .ef-meta { display: flex; justify-content: space-between; font-weight: 700; margin-bottom: 3mm; font-size: 11px; }
     .ef-sec { border: 1px solid var(--line); border-radius: 6px; overflow: hidden; margin-bottom: 3.5mm; page-break-inside: avoid; }
     .ef-sec h5 { margin: 0; padding: 1.8mm 3.5mm; background: var(--ink); color: #fff; font-size: 10px; letter-spacing: .08em; text-transform: uppercase; }

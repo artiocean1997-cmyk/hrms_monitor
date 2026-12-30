@@ -2,6 +2,7 @@
 :root {
   --brand: #F5A01B;
   --brand-deep: #d4890f;
+  --brand-dark: #d4890f;
   --brand-soft: #fff4e5;
   --brand-glow: rgba(245, 160, 27, 0.35);
   --brand-rgb: 245, 160, 27;
@@ -317,7 +318,7 @@ html, body { height: 100%; }
 
 .login-role input:checked + .login-role-box {
   border-color: var(--brand);
-  background: linear-gradient(180deg, #fff8ec, #fff);
+  background: linear-gradient(180deg, var(--brand-hover), #fff);
   box-shadow: 0 6px 18px var(--brand-glow);
   transform: translateY(-1px);
 }
@@ -417,7 +418,13 @@ html, body { height: 100%; }
 }
 .login-card-foot .foot-brand {
   display: block; font-size: 12px; font-weight: 800;
-  letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink);
+  letter-spacing: 0.08em; text-transform: uppercase; color: var(--brand);
+}
+.login-card-foot .foot-brand a {
+  color: var(--brand); text-decoration: none;
+}
+.login-card-foot .foot-brand a:hover {
+  color: var(--brand-deep); text-decoration: underline;
 }
 .login-copy {
   margin-top: 12px; font-size: 11px; color: #9ca3af; text-align: center; font-weight: 600;

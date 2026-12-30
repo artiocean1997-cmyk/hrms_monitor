@@ -22,7 +22,7 @@ class OrgChartController extends Controller
         $this->view('hr/org-chart/index', $data);
     }
 
-    /** Printable A4 on Ocean Infotech letterhead (HR / admin only) */
+    /** Printable A4 on AONExperts letterhead (HR / admin only) */
     public function print(): void
     {
         $this->guardView();

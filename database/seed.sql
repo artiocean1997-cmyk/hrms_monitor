@@ -134,7 +134,7 @@ INSERT INTO announcements (title, description, publish_date, expiry_date, status
 ('Welcome to Ocean HRMS', 'Ocean Infotech HRMS is now live. Update your profile and explore the employee portal.', CURDATE(), DATE_ADD(CURDATE(), INTERVAL 60 DAY), 1, 1, NOW());
 
 INSERT INTO settings (setting_key, setting_value, updated_at) VALUES
-('company_name', 'Ocean Infotech', NOW()),
+('company_name', 'AONExperts', NOW()),
 ('company_tagline', 'Be seen, get connected', NOW()),
 ('company_email', 'hr@oceaninfotech.com', NOW()),
 ('company_phone', '+91 00000 00000', NOW()),

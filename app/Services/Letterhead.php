@@ -33,7 +33,7 @@ class Letterhead
             'top_mm'    => max(0, min(120, (int) setting('letterhead_top_mm', 38))),
             'bottom_mm' => max(0, min(80, (int) setting('letterhead_bottom_mm', 22))),
             'side_mm'   => max(5, min(30, (int) setting('letterhead_side_mm', 12))),
-            'logo'      => asset($app['brand']['logo']),
+            'logo'      => brand_logo(),
             'company'   => setting('company_name', $app['company']),
             'tagline'   => setting('company_tagline', $app['tagline']),
             'address'   => setting('company_address', ''),

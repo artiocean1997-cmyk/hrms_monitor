@@ -9,8 +9,7 @@ $footerNote = $footerNote ?? 'Human Resources';
   <?php if ($lh['footer']): ?><img class="lh-footer" src="<?= e($lh['footer']) ?>" alt=""><?php endif; ?>
 <?php else: ?>
   <div class="lh-header lh-auto-head">
-    <img src="<?= e($lh['logo']) ?>" alt="">
-    <div class="co"><b><?= e($lh['company']) ?></b><small><?= e($lh['tagline']) ?></small></div>
+    <img src="<?= e($lh['logo']) ?>" alt="<?= e($lh['company']) ?>">
     <div class="ct">
       <?php if ($lh['address']): ?><?= nl2br(e($lh['address'])) ?><br><?php endif; ?>
       <?= e(implode(' · ', array_filter([$lh['phone'], $lh['email'], $lh['website']]))) ?>

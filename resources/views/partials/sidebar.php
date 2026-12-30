@@ -12,7 +12,7 @@ function group_open(string $page, array $keys): string {
 <aside class="sidebar" id="sidebar">
   <div class="sidebar-brand">
     <a href="<?= url($isEmp ? 'employee/dashboard' : 'dashboard') ?>" class="brand-logo" title="Ocean HRMS">
-      <img src="<?= asset($app['brand']['logo']) ?>" alt="Ocean Infotech">
+      <img src="<?= brand_logo() ?>" alt="<?= e(setting('company_name', 'AONExperts')) ?>">
     </a>
     <button type="button" class="sidebar-collapse-btn" id="sidebarCollapse" title="Collapse to icons" aria-label="Toggle sidebar">
       <i class="fa-solid fa-angles-left"></i>

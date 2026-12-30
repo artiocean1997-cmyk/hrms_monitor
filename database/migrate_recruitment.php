@@ -40,7 +40,7 @@ $defaults = [
     'letterhead_top_mm'    => '38',
     'letterhead_bottom_mm' => '22',
     'letterhead_side_mm'   => '12',
-    'careers_intro'        => 'Ocean Infotech is a software development company building web, mobile and cloud solutions for clients across India and abroad. We are always looking for passionate developers, designers, testers and IT professionals to grow with us.',
+    'careers_intro'        => 'AONExperts is a software development company building web, mobile and cloud solutions for clients across India and abroad. We are always looking for passionate developers, designers, testers and IT professionals to grow with us.',
 ];
 $stmt = $db->prepare('INSERT IGNORE INTO settings (setting_key, setting_value, updated_at) VALUES (?, ?, NOW())');
 foreach ($defaults as $key => $value) {

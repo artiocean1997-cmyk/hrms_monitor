@@ -88,8 +88,7 @@ $slots = [
             <img class="pv-header" alt="">
             <img class="pv-footer" alt="">
             <div class="pv-auto-head">
-              <img src="<?= e($lh['logo']) ?>" alt="">
-              <div><b><?= e($lh['company']) ?></b><small><?= e($lh['address'] ?: $lh['tagline']) ?></small></div>
+              <img src="<?= e($lh['logo']) ?>" alt="<?= e($lh['company']) ?>">
             </div>
             <div class="pv-auto-foot"></div>
             <div class="pv-body">
@@ -106,9 +105,9 @@ $slots = [
 <style>
   .lh-mode { display:flex; flex-direction:column; gap:6px; height:100%; padding:14px; border:1.5px solid #e5e7eb; border-radius:12px; cursor:pointer; transition:.15s; }
   .lh-mode input { display:none; }
-  .lh-mode i { font-size:20px; color:var(--brand, #F5A01B); }
+  .lh-mode i { font-size:20px; color:var(--brand); }
   .lh-mode b { font-size:13px; }
-  .lh-mode.active { border-color:var(--brand, #F5A01B); background:#fff7e8; }
+  .lh-mode.active { border-color:var(--brand); background:var(--brand-soft); }
   .lh-slot { display:flex; gap:14px; align-items:center; padding:12px 0; border-bottom:1px dashed #eee; }
   .lh-slot:last-child { border-bottom:0; }
   .lh-thumb { width:110px; height:70px; flex-shrink:0; border:1px solid #eee; border-radius:10px; display:grid; place-items:center; background:#fafafa; overflow:hidden; color:#c4c4c4; font-size:22px; }
@@ -117,12 +116,12 @@ $slots = [
   .lh-preview > img { position:absolute; left:0; width:100%; display:none; }
   .lh-preview .pv-full { top:0; height:100%; object-fit:fill; }
   .lh-preview .pv-header { top:0; } .lh-preview .pv-footer { bottom:0; }
-  .pv-auto-head { position:absolute; top:0; left:0; right:0; display:none; align-items:center; gap:8px; padding:0 calc(var(--side,12) * var(--s)); border-bottom:3px solid #F5A01B; }
+  .pv-auto-head { position:absolute; top:0; left:0; right:0; display:none; align-items:center; gap:8px; padding:0 calc(var(--side,12) * var(--s)); border-bottom:3px solid var(--brand); }
   .pv-auto-head img { height:32px; } .pv-auto-head b { display:block; font-size:12px; } .pv-auto-head small { display:block; font-size:8px; color:#6b7280; }
-  .pv-auto-foot { position:absolute; bottom:0; left:0; right:0; display:none; border-top:1px solid #ddd; background:linear-gradient(90deg,#211F23 0 30%,#F5A01B 30%) bottom/100% 4px no-repeat; }
-  .pv-body { position:absolute; left:0; right:0; overflow:hidden; outline:1px dashed rgba(245,160,27,.7); outline-offset:-1px; }
+  .pv-auto-foot { position:absolute; bottom:0; left:0; right:0; display:none; border-top:1px solid #ddd; background:linear-gradient(90deg,#211F23 0 30%,var(--brand) 30%) bottom/100% 4px no-repeat; }
+  .pv-body { position:absolute; left:0; right:0; overflow:hidden; outline:1px dashed rgba(var(--brand-rgb), .7); outline-offset:-1px; }
   .pv-title { font-weight:800; font-size:10px; letter-spacing:.08em; margin:6px 0; }
-  .pv-bar { height:7px; background:#211F23; border-left:4px solid #F5A01B; margin-top:7px; }
+  .pv-bar { height:7px; background:#211F23; border-left:4px solid var(--brand); margin-top:7px; }
   .pv-line { height:5px; background:#eee; margin-top:4px; } .pv-line.short { width:60%; }
   @media (max-width: 400px) { .lh-preview { --s: 1.3px; } }
 </style>

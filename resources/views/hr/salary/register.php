@@ -183,15 +183,15 @@ $pdfUrl = $q($month, $includeInterns, true);
 }
 .sal-month-nav {
   display: inline-flex; align-items: center; gap: 0;
-  border: 1.5px solid #f5c56a; border-radius: 12px; overflow: hidden; background: #fffaf2;
-  box-shadow: 0 2px 8px rgba(245,160,27,.08);
+  border: 1.5px solid var(--brand); border-radius: 12px; overflow: hidden; background: var(--brand-hover);
+  box-shadow: 0 2px 8px rgba(var(--brand-rgb), .08);
 }
 .sal-month-btn {
   width: 38px; height: 40px; display: grid; place-items: center;
-  color: #8a5200; text-decoration: none; background: #fff7ea; border: 0;
+  color: var(--brand-dark); text-decoration: none; background: var(--brand-soft); border: 0;
   transition: background .15s;
 }
-.sal-month-btn:hover { background: #fde7c2; color: #8a5200; }
+.sal-month-btn:hover { background: #fde7c2; color: var(--brand-dark); }
 .sal-month-input {
   border: 0; background: transparent; height: 40px; min-width: 160px;
   padding: 0 12px; font-weight: 800; color: var(--ink); outline: none;
@@ -201,7 +201,7 @@ $pdfUrl = $q($month, $includeInterns, true);
   display: inline-flex; align-items: center; gap: 10px; margin: 0; cursor: pointer;
   padding: 8px 12px; border-radius: 12px; border: 1px solid var(--line); background: #fafafa;
 }
-.sal-intern-switch:hover { border-color: #f5c56a; background: #fffaf2; }
+.sal-intern-switch:hover { border-color: var(--brand); background: var(--brand-hover); }
 .sal-intern-switch .form-check-input {
   width: 2.4em; height: 1.3em; margin: 0; cursor: pointer;
   background-color: #cbd5e1; border-color: #94a3b8;
@@ -218,7 +218,7 @@ $pdfUrl = $q($month, $includeInterns, true);
   font-weight: 800; font-size: 13px; text-decoration: none;
   transition: .15s;
 }
-.sal-print-btn:hover { border-color: var(--brand); color: var(--brand-dark); background: #fff7ea; }
+.sal-print-btn:hover { border-color: var(--brand); color: var(--brand-dark); background: var(--brand-soft); }
 .sal-print-btn i { color: var(--brand); }
 .sal-filter-note {
   margin-top: 12px; padding-top: 10px; border-top: 1px dashed #e5e7eb;
@@ -266,7 +266,7 @@ $pdfUrl = $q($month, $includeInterns, true);
 .sal-v-absent { color: #dc2626 !important; font-weight: 700; }
 .sal-v-ded { color: #e11d48 !important; font-weight: 700; }
 .sal-reg-foot th {
-  background: #fff7ea !important; border-top: 2px solid #F5A01B !important;
+  background: var(--brand-soft) !important; border-top: 2px solid var(--brand) !important;
   font-weight: 800; color: #211F23;
 }
 .sal-pt-edit { margin: 0; min-width: 72px; }

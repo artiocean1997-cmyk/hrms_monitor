@@ -1,6 +1,6 @@
 <?php
 $lh = $letterhead;
-$company = $lh['company'] ?? 'Ocean Infotech';
+$company = $lh['company'] ?? 'AONExperts';
 $item = $item ?? [];
 $title = (string) ($item['title'] ?? 'Announcement');
 $desc = trim((string) ($item['description'] ?? ''));
@@ -21,6 +21,7 @@ if (!$paras && $desc !== '') {
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title><?= e($title) ?> · <?= e($company) ?></title>
+  <?php \App\Core\View::partial('partials/favicon'); ?>
   <?php \App\Core\View::partial('partials/letterhead-css', ['letterhead' => $lh]); ?>
   <style>
     body { font-size: 12px; }
@@ -33,12 +34,12 @@ if (!$paras && $desc !== '') {
     }
     .ann-kicker .label {
       display: block; font-size: 11px; font-weight: 800;
-      letter-spacing: .14em; text-transform: uppercase; color: #9a5b00;
+      letter-spacing: .14em; text-transform: uppercase; color: var(--brand);
     }
     .ann-kicker .co {
       display: inline-block; margin-top: 2mm;
-      background: var(--soft); color: #9a5b00;
-      border: 1px solid #f7cf8f; border-radius: 20px;
+      background: var(--soft); color: var(--brand);
+      border: 1px solid rgba(var(--brand-rgb), .35); border-radius: 20px;
       padding: .7mm 4mm; font-weight: 800; font-size: 11px;
     }
     .ann-meta {
@@ -58,12 +59,12 @@ if (!$paras && $desc !== '') {
     }
     .ann-badge {
       display: inline-block; padding: .4mm 2.4mm; border-radius: 999px;
-      background: #fff4e5; color: #c47800; font-weight: 800; font-size: 10.5px;
+      background: var(--soft); color: var(--brand); font-weight: 800; font-size: 10.5px;
     }
     .ann-title {
       margin: 0 0 4mm; padding-bottom: 2.5mm;
       font-size: 17px; font-weight: 800; line-height: 1.35;
-      color: var(--ink); border-bottom: 2px solid #f5c56a;
+      color: var(--ink); border-bottom: 2px solid var(--brand);
     }
     .ann-body { margin: 0 0 4mm; }
     .ann-body p {

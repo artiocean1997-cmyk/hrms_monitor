@@ -4,7 +4,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Cabin:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
   :root {
-    --brand: #F5A01B; --ink: #211F23; --line: #d9d9de; --soft: #fff4e2;
+    --brand: <?= e(brand_theme()['primary']) ?>; --brand-dark: <?= e(brand_theme()['deep']) ?>; --brand-rgb: <?= e(brand_theme()['rgb']) ?>; --ink: #211F23; --line: #d9d9de; --soft: <?= e(brand_theme()['soft']) ?>;
     --top: <?= (int) $lh['top_mm'] ?>mm; --bottom: <?= (int) $lh['bottom_mm'] ?>mm; --side: <?= (int) $lh['side_mm'] ?>mm;
   }
   * { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
@@ -33,12 +33,9 @@
   img.lh-header { top: 6mm; }
   img.lh-footer { bottom: 4mm; }
 
-  .lh-auto-head { height: var(--top); padding: 8mm var(--side) 0; display: flex; align-items: center; gap: 14px; border-bottom: 3px solid var(--brand); background: #fff; }
-  .lh-auto-head img { height: 18mm; width: auto; }
-  .lh-auto-head .co { flex: 1; }
-  .lh-auto-head .co b { display: block; font-size: 18px; font-weight: 800; letter-spacing: .01em; }
-  .lh-auto-head .co small { display: block; color: #6b7280; font-size: 10px; }
-  .lh-auto-head .ct { text-align: right; font-size: 9.5px; color: #4b5563; line-height: 1.6; }
+  .lh-auto-head { height: var(--top); padding: 8mm var(--side) 0; display: flex; align-items: center; justify-content: space-between; gap: 14px; border-bottom: 3px solid var(--brand); background: #fff; }
+  .lh-auto-head img { height: 16mm; width: auto; max-width: 90mm; object-fit: contain; }
+  .lh-auto-head .ct { text-align: right; font-size: 9.5px; color: #4b5563; line-height: 1.6; margin-left: auto; }
   .lh-auto-foot { height: var(--bottom); padding: 0 var(--side); display: flex; align-items: center; justify-content: space-between; font-size: 9px; color: #6b7280; border-top: 1px solid var(--line); background: #fff; }
   .lh-auto-foot::before { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 4px; background: linear-gradient(90deg, var(--ink) 0 30%, var(--brand) 30%); }
 

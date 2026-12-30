@@ -57,7 +57,7 @@ class EmployeeSelfFillController extends Controller
             'fillUrl' => $fillUrl,
             'isLocal' => $fillUrl ? (bool) preg_match('#^https?://(localhost|127\.0\.0\.1)#', $fillUrl) : false,
             'waText'  => $fillUrl
-                ? "Namaste,\n\nPlease register as a NEW employee using this link (limited time).\nA new employee code will be auto-generated.\n{$fillUrl}\n\n— Ocean Infotech HR"
+                ? "Namaste,\n\nPlease register as a NEW employee using this link (limited time).\nA new employee code will be auto-generated.\n{$fillUrl}\n\n— AONExperts"
                 : '',
         ]);
     }

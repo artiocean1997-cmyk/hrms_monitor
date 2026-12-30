@@ -1,6 +1,6 @@
 <div class="hero-card">
   <div class="hero-id">
-    <div class="hero-logo"><img src="<?= asset($app['brand']['logo']) ?>" alt="Ocean Infotech"></div>
+    <div class="hero-logo"><img src="<?= brand_logo() ?>" alt="<?= e(setting('company_name', 'AONExperts')) ?>"></div>
     <div>
       <h1><?= greeting() ?>, <span class="hl"><?= e($greetingName) ?></span></h1>
       <p>HR Workspace · <b><?= e(mb_strtoupper($designation)) ?></b> · <?= date('l, d F Y') ?></p>
@@ -134,7 +134,7 @@
             <?php else: foreach ($pendingLeaves as $l): ?>
               <tr>
                 <td><strong><?= e($l['first_name'].' '.$l['last_name']) ?></strong><br><small class="text-muted"><?= e($l['employee_code']) ?></small></td>
-                <td><span class="dept-pill" style="background:#fff1dc;color:#b45309"><?= e($l['leave_type']) ?></span></td>
+                <td><span class="dept-pill" style="background:var(--brand-soft);color:var(--brand-dark)"><?= e($l['leave_type']) ?></span></td>
                 <td><?= format_date($l['from_date']) ?> – <?= format_date($l['to_date']) ?></td>
                 <td class="fw-bold"><?= e($l['days']) ?></td>
               </tr>

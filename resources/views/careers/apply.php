@@ -13,6 +13,7 @@ $skillHints = ['PHP', 'Laravel', 'CodeIgniter', 'JavaScript', 'TypeScript', 'Rea
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="theme-color" content="#211F23">
   <title>Careers · <?= e($company) ?></title>
+  <?php \App\Core\View::partial('partials/favicon'); ?>
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -20,11 +21,12 @@ $skillHints = ['PHP', 'Laravel', 'CodeIgniter', 'JavaScript', 'TypeScript', 'Rea
   <link href="https://fonts.googleapis.com/css2?family=Cabin:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.min.css">
   <link rel="stylesheet" href="<?= asset('assets/css/careers.css') ?>">
+  <?php \App\Core\View::partial('partials/brand-theme'); ?>
 </head>
 <body>
 
 <header class="cr-top">
-  <img src="<?= asset($app['brand']['logo']) ?>" alt="<?= e($company) ?>">
+  <img src="<?= brand_logo() ?>" alt="<?= e($company) ?>">
 </header>
 
 <main class="cr-wrap">
@@ -37,7 +39,7 @@ $skillHints = ['PHP', 'Laravel', 'CodeIgniter', 'JavaScript', 'TypeScript', 'Rea
 
   <!-- Intro -->
   <section class="cr-card cr-intro" id="crIntro">
-    <div class="cr-logo"><img src="<?= asset($app['brand']['logo']) ?>" alt=""></div>
+    <div class="cr-logo"><img src="<?= brand_logo() ?>" alt=""></div>
     <span class="cr-kicker">Join our team</span>
     <h1><?= e($company) ?></h1>
     <p class="cr-sub">Software · Web · Mobile · Cloud</p>
@@ -262,7 +264,7 @@ $skillHints = ['PHP', 'Laravel', 'CodeIgniter', 'JavaScript', 'TypeScript', 'Rea
   </form>
 </main>
 
-<footer class="cr-foot">© <?= date('Y') ?> <?= e($company) ?> · Designed &amp; Developed by Ocean Infotech</footer>
+<footer class="cr-foot">© <?= date('Y') ?> <?= e($company) ?> · Designed &amp; Developed by <?= e($company) ?></footer>
 
 <template id="tplEdu">
   <div class="cr-row">

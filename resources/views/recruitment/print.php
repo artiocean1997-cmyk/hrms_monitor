@@ -22,16 +22,17 @@ $rounds = $c['interviews'] ?: array_map(fn($r) => ['round' => $r], ['technical',
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title><?= e($c['application_no'] . ' · ' . $c['full_name']) ?></title>
+  <?php \App\Core\View::partial('partials/favicon'); ?>
   <?php \App\Core\View::partial('partials/letterhead-css', ['letterhead' => $lh]); ?>
   <style>
     .doc-head { display: flex; gap: 12px; align-items: stretch; margin: 0 0 4mm; }
     .doc-title { flex: 1; }
     .doc-title h1 { margin: 0 calc(-30mm - 12px) 5mm 0; text-align: center; font-size: 20px; font-weight: 900; color: #211F23; }
-    .doc-title h1 span { display: inline-block; padding-bottom: 4px; border-bottom: 3px solid #F5A01B; }
+    .doc-title h1 span { display: inline-block; padding-bottom: 4px; border-bottom: 3px solid var(--brand); }
     .doc-title h1 { letter-spacing: .06em; text-transform: uppercase; }
     .doc-title .meta { margin-top: 4px; color: #4b5563; }
     .doc-title .meta b { color: var(--ink); }
-    .doc-title .pos { margin-top: 8px; display: inline-block; background: var(--soft); border: 1px solid #f6d398; color: #8a5200; font-weight: 800; padding: 5px 10px; border-radius: 6px; font-size: 12px; }
+    .doc-title .pos { margin-top: 8px; display: inline-block; background: var(--soft); border: 1px solid rgba(var(--brand-rgb, 245, 160, 27), .35); color: var(--brand); font-weight: 800; padding: 5px 10px; border-radius: 6px; font-size: 12px; }
     .photo { width: 30mm; height: 36mm; border: 1px solid var(--line); display: grid; place-items: center; color: #9ca3af; font-size: 9px; text-align: center; overflow: hidden; background: #fafafa; }
     .photo img { width: 100%; height: 100%; object-fit: cover; }
 

@@ -89,7 +89,7 @@ class RecruitmentController extends Controller
             'page'     => 'recruitment-qr',
             'applyUrl' => $applyUrl,
             'isLocal'  => (bool) preg_match('#^https?://(localhost|127\.0\.0\.1)#', $applyUrl),
-            'company'  => setting('company_name', 'Ocean Infotech'),
+            'company'  => setting('company_name', 'AONExperts'),
         ]);
     }
 

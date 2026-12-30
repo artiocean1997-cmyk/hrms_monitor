@@ -45,11 +45,11 @@
 }
 .ann-emp-card:hover {
   border-color: var(--brand); transform: translateY(-2px);
-  box-shadow: 0 10px 22px rgba(245,160,27,.16); color: inherit;
+  box-shadow: 0 10px 22px rgba(var(--brand-rgb), .16); color: inherit;
 }
 .ann-emp-ico {
   width: 42px; height: 42px; border-radius: 12px; flex-shrink: 0;
-  display: grid; place-items: center; background: #fff1dc; color: #e08a0a; font-size: 16px;
+  display: grid; place-items: center; background: var(--brand-soft); color: var(--brand); font-size: 16px;
 }
 .ann-emp-body { flex: 1; min-width: 0; }
 .ann-emp-body b { display: block; font-size: 15px; font-weight: 800; color: var(--ink); margin-bottom: 4px; }
@@ -58,9 +58,9 @@
   display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px;
   font-size: 11.5px; font-weight: 700; color: #94a3b8;
 }
-.ann-emp-meta i { margin-right: 4px; color: #c47800; }
+.ann-emp-meta i { margin-right: 4px; color: var(--brand); }
 .ann-emp-go {
   align-self: center; flex-shrink: 0; font-size: 12px; font-weight: 800;
-  color: #c47800; white-space: nowrap;
+  color: var(--brand); white-space: nowrap;
 }
 </style>

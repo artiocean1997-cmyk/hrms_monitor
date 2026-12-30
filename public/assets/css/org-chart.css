@@ -1,9 +1,9 @@
-/* Organization Chart — Ocean Infotech */
+/* Organization Chart — AONExperts */
 .oc-wrap {
-  --oc-line: #e8b86a;
+  --oc-line: var(--brand);
   --oc-gap: 26px;
   background:
-    radial-gradient(900px 320px at 50% 0%, rgba(245, 160, 27, 0.08), transparent 60%),
+    radial-gradient(900px 320px at 50% 0%, rgba(var(--brand-rgb),  0.08), transparent 60%),
     linear-gradient(180deg, #fffdf9, #fff);
   border: 1px solid var(--line, #e8edf3);
   border-radius: 18px;
@@ -37,13 +37,13 @@
 .oc-section { margin-top: 12px; text-align: center; }
 .oc-section h3 {
   font-size: 12px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase;
-  color: #9a5b00; margin: 0 0 18px;
+  color: var(--brand-dark); margin: 0 0 18px;
 }
 
 .oc-empty {
   text-align: center; padding: 64px 20px; color: #94a3b8;
 }
-.oc-empty i { font-size: 42px; margin-bottom: 12px; color: #f5c56a; display: block; }
+.oc-empty i { font-size: 42px; margin-bottom: 12px; color: var(--brand); display: block; }
 .oc-empty b { display: block; color: #211F23; font-size: 16px; margin-bottom: 6px; }
 .oc-empty p { margin: 0; font-size: 13px; font-weight: 600; }
 
@@ -214,47 +214,47 @@
 .oc-card:hover,
 .oc-card:focus-visible {
   transform: translateY(-3px);
-  border-color: #f5c56a;
-  box-shadow: 0 14px 32px rgba(245,160,27,.2);
+  border-color: var(--brand);
+  box-shadow: 0 14px 32px rgba(var(--brand-rgb),.2);
   outline: none;
 }
 .oc-card.oc-leader {
   width: 180px;
-  background: linear-gradient(180deg, #fffaf2, #fff);
-  border-color: #f5c56a;
-  box-shadow: 0 14px 32px rgba(245,160,27,.22);
+  background: linear-gradient(180deg, var(--brand-hover), #fff);
+  border-color: var(--brand);
+  box-shadow: 0 14px 32px rgba(var(--brand-rgb),.22);
 }
 .oc-card.oc-leader::after {
   content: ''; position: absolute; inset: 0 0 auto 0; height: 4px;
   border-radius: 16px 16px 0 0;
-  background: linear-gradient(90deg, #F5A01B, #f5c56a);
+  background: linear-gradient(90deg, var(--brand), var(--brand));
 }
 
 .oc-photo {
   width: 72px; height: 72px; border-radius: 50%;
   overflow: hidden; display: grid; place-items: center;
-  background: #fff1dc; color: #c47800; font-weight: 800; font-size: 18px;
-  border: 3px solid #fff; box-shadow: 0 0 0 2px #f5c56a;
+  background: var(--brand-soft); color: var(--brand-dark); font-weight: 800; font-size: 18px;
+  border: 3px solid #fff; box-shadow: 0 0 0 2px var(--brand);
   text-decoration: none; margin-bottom: 8px;
   padding: 0; pointer-events: none;
 }
 .oc-name { color: inherit; text-decoration: none; }
-.oc-name:hover { color: #c47800; }
-.oc-leader .oc-photo { width: 88px; height: 88px; font-size: 22px; box-shadow: 0 0 0 3px #F5A01B; }
+.oc-name:hover { color: var(--brand-dark); }
+.oc-leader .oc-photo { width: 88px; height: 88px; font-size: 22px; box-shadow: 0 0 0 3px var(--brand); }
 .oc-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .oc-photo span { line-height: 1; }
 
 .oc-meta { text-align: center; line-height: 1.25; }
 .oc-meta b { display: block; font-size: 13px; font-weight: 800; color: #211F23; margin-bottom: 2px; }
 .oc-role {
-  display: block; font-size: 10.5px; font-weight: 800; color: #c47800;
+  display: block; font-size: 10.5px; font-weight: 800; color: var(--brand-dark);
   text-transform: uppercase; letter-spacing: .03em;
 }
 .oc-dept { display: block; font-size: 11px; color: #64748b; font-weight: 600; margin-top: 2px; }
 .oc-code { display: block; font-size: 10px; color: #94a3b8; font-weight: 700; margin-top: 3px; }
 .oc-reports {
   display: inline-block; margin-top: 6px; padding: 2px 8px;
-  border-radius: 999px; background: #fff4e5; color: #9a5b00;
+  border-radius: 999px; background: var(--brand-soft); color: var(--brand-dark);
   font-size: 10px; font-weight: 800;
 }
 
@@ -275,18 +275,18 @@
 .oc-person-close { position: absolute; top: 14px; right: 14px; z-index: 2; }
 .oc-person-hero {
   display: flex; align-items: center; gap: 16px;
-  padding: 28px 24px 18px; background: linear-gradient(135deg, #fff8ec, #fff);
+  padding: 28px 24px 18px; background: linear-gradient(135deg, var(--brand-hover), #fff);
   border-bottom: 1px solid #f3e6d2;
 }
 .oc-person-photo {
   width: 88px; height: 88px; border-radius: 50%; flex-shrink: 0;
   overflow: hidden; display: grid; place-items: center;
-  background: #fff1dc; color: #c47800; font-weight: 800; font-size: 28px;
-  border: 3px solid #fff; box-shadow: 0 0 0 3px #F5A01B;
+  background: var(--brand-soft); color: var(--brand-dark); font-weight: 800; font-size: 28px;
+  border: 3px solid #fff; box-shadow: 0 0 0 3px var(--brand);
 }
 .oc-person-photo.has-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .oc-person-hero h4 { margin: 0 0 4px; font-size: 20px; font-weight: 800; color: #211F23; }
-.oc-person-role { font-size: 12px; font-weight: 800; color: #c47800; text-transform: uppercase; letter-spacing: .04em; }
+.oc-person-role { font-size: 12px; font-weight: 800; color: var(--brand-dark); text-transform: uppercase; letter-spacing: .04em; }
 .oc-person-code { margin-top: 4px; font-size: 12px; font-weight: 700; color: #94a3b8; }
 .oc-person-body { padding: 18px 24px 8px; }
 .oc-person-grid {
@@ -300,7 +300,7 @@
 .oc-person-grid b {
   display: block; font-size: 13.5px; font-weight: 700; color: #211F23; word-break: break-word;
 }
-.oc-person-grid b a { color: #c47800; text-decoration: none; }
+.oc-person-grid b a { color: var(--brand-dark); text-decoration: none; }
 .oc-person-grid b a:hover { text-decoration: underline; }
 .oc-person-foot {
   display: flex; justify-content: flex-end; gap: 8px;

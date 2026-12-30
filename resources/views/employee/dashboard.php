@@ -12,11 +12,11 @@ $present = rtrim(rtrim(number_format($monthStats['present'], 1), '0'), '.');
         <img src="<?= asset($employee['profile_photo']) ?>" alt="">
       </button>
     <?php else: ?>
-      <a href="<?= url('employee/profile') ?>" class="hero-logo" title="My Profile"><img src="<?= asset($app['brand']['logo']) ?>" alt="Ocean Infotech"></a>
+      <a href="<?= url('employee/profile') ?>" class="hero-logo" title="My Profile"><img src="<?= brand_logo() ?>" alt="<?= e(setting('company_name', 'AONExperts')) ?>"></a>
     <?php endif; ?>
     <div>
       <h1><?= greeting() ?>, <span class="hl"><?= e(($employee['first_name'] ?? $authUser['name']) . ' ' . ($employee['last_name'] ?? '')) ?></span></h1>
-      <p><?= e($employee['employee_code'] ?? '') ?> · <?= e(mb_strtoupper($employee['department_name'] ?? 'Ocean Infotech')) ?><?php if (!empty($employee['designation_name'])): ?> · <b><?= e(mb_strtoupper($employee['designation_name'])) ?></b><?php endif; ?> · <?= date('l, d F Y') ?></p>
+      <p><?= e($employee['employee_code'] ?? '') ?> · <?= e(mb_strtoupper($employee['department_name'] ?? setting('company_name', 'AONExperts'))) ?><?php if (!empty($employee['designation_name'])): ?> · <b><?= e(mb_strtoupper($employee['designation_name'])) ?></b><?php endif; ?> · <?= date('l, d F Y') ?></p>
     </div>
   </div>
 </div>

@@ -136,9 +136,9 @@ $q = static function (array $extra = []) use ($shiftFilter, $liveFilter): string
 }
 .att-shift-chip:hover { border-color: var(--brand); color: inherit; }
 .att-shift-chip.active {
-  border-color: #f5c56a;
-  background: linear-gradient(180deg, #fff7ea, #fff);
-  box-shadow: 0 6px 16px rgba(245,160,27,.18);
+  border-color: var(--brand);
+  background: linear-gradient(180deg, var(--brand-soft), #fff);
+  box-shadow: 0 6px 16px rgba(var(--brand-rgb), .18);
 }
 .att-shift-chip b { font-size: 13px; font-weight: 800; }
 .att-shift-chip small { font-size: 11px; color: var(--muted); font-weight: 600; }

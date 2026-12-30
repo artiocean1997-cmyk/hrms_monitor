@@ -4,11 +4,13 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title><?= e($title ?? 'Login - Ocean HRMS') ?></title>
+  <?php \App\Core\View::partial('partials/favicon'); ?>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cabin:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="<?= asset('assets/css/login.css') ?>?v=<?= @filemtime(BASE_PATH . '/public/assets/css/login.css') ?>">
+  <?php \App\Core\View::partial('partials/brand-theme'); ?>
 </head>
 <body class="login-page">
 
@@ -40,7 +42,7 @@
           <rect x="34" y="24" width="60" height="34" rx="3" fill="#0f172a"/>
           <rect class="hr-screen" x="38" y="28" width="52" height="26" rx="2" fill="#22c55e" opacity="0.55"/>
           <rect x="52" y="66" width="28" height="4" rx="1" fill="#94a3b8"/>
-          <circle cx="128" cy="40" r="10" fill="#F5A01B" opacity="0.95"/>
+          <circle cx="128" cy="40" r="10" style="fill:var(--brand)" opacity="0.95"/>
           <text x="128" y="44" text-anchor="middle" font-size="9" font-weight="800" fill="#fff" font-family="Cabin,sans-serif">HR</text>
         </svg>
         <span class="hr-paper p1"></span>
@@ -63,7 +65,7 @@
         </span>
         <span class="hr-item hot" style="--d:-6s">
           <span class="hr-item-ico">
-            <svg viewBox="0 0 40 40"><rect x="7" y="5" width="26" height="30" rx="4" fill="#F5A01B"/><circle cx="20" cy="15" r="5" fill="#fff7ed"/><rect x="12" y="23" width="16" height="3" rx="1" fill="#fff" opacity=".85"/><rect x="14" y="29" width="12" height="3" rx="1" fill="#fff" opacity=".55"/></svg>
+            <svg viewBox="0 0 40 40"><rect x="7" y="5" width="26" height="30" rx="4" style="fill:var(--brand)"/><circle cx="20" cy="15" r="5" fill="#fff7ed"/><rect x="12" y="23" width="16" height="3" rx="1" fill="#fff" opacity=".85"/><rect x="14" y="29" width="12" height="3" rx="1" fill="#fff" opacity=".55"/></svg>
           </span>
           <b class="hr-item-label">JOIN</b>
         </span>
@@ -90,7 +92,7 @@
       <div class="hr-gate">
         <svg viewBox="0 0 70 100" width="70" height="100">
           <path d="M8 100 V22 Q8 12 18 12 H52 Q62 12 62 22 V100" fill="none" stroke="#475569" stroke-width="5" stroke-linecap="round"/>
-          <rect x="16" y="0" width="38" height="16" rx="8" fill="#F5A01B"/>
+          <rect x="16" y="0" width="38" height="16" rx="8" style="fill:var(--brand)"/>
           <text x="35" y="11.5" text-anchor="middle" font-size="10" font-weight="800" fill="#fff" font-family="Cabin,sans-serif">HR</text>
           <circle class="hr-lamp" cx="58" cy="6" r="3.5" fill="#22c55e"/>
         </svg>
@@ -115,8 +117,8 @@
       <span class="login-hub-badge">Command Hub</span>
 
       <div class="login-brand">
-        <div class="login-since">Ocean Infotech</div>
-        <img src="<?= asset($app['brand']['logo']) ?>" alt="Ocean Infotech" class="login-logo">
+        <div class="login-since"><?= e(setting('company_name', 'AONExperts')) ?></div>
+        <img src="<?= brand_logo() ?>" alt="<?= e(setting('company_name', 'AONExperts')) ?>" class="login-logo">
         <h1 class="login-portal-title">Human Resource Management</h1>
         <p class="login-tagline">Be seen, get connected · Precision HR Node</p>
         <?php if (!empty($monitorApp)): ?>
@@ -188,11 +190,12 @@
 
       <div class="login-card-foot">
         <span class="foot-label">Designed &amp; Developed by</span>
-        <span class="foot-brand">Ocean Infotech</span>
+        <span class="foot-brand"><a href="https://www.oceaninfotech.co.in/" target="_blank">Ocean Infotech</a></span>
+        <!-- <span class="foot-brand"><?= e(setting('company_name', 'AONExperts')) ?></span> -->
       </div>
     </div>
 
-    <p class="login-copy">© <?= date('Y') ?> Ocean Infotech · Secure Admin &amp; Employee portals</p>
+    <p class="login-copy">© <?= date('Y') ?> <?= e(setting('company_name', 'AONExperts')) ?> · Secure Admin &amp; Employee portals</p>
   </div>
   <script>
     (function () {

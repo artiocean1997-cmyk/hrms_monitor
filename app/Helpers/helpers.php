@@ -10,6 +10,272 @@ function asset(string $path): string
     return View::asset($path);
 }
 
+function brand_default_logo_path(): string
+{
+    $app = require BASE_PATH . '/app/Config/app.php';
+    return ltrim((string) $app['brand']['logo'], '/');
+}
+
+function brand_file_path(string $settingKey, string $fallback): string
+{
+    $custom = ltrim(trim((string) setting($settingKey, '')), '/');
+    if ($custom !== '' && is_file(BASE_PATH . '/public/' . $custom)) {
+        return $custom;
+    }
+    return $fallback;
+}
+
+function brand_logo_path(): string
+{
+    return brand_file_path('company_logo', brand_default_logo_path());
+}
+
+function brand_favicon_path(): string
+{
+    return brand_file_path('company_favicon', brand_logo_path());
+}
+
+function brand_asset_url(string $relative): string
+{
+    $url = asset($relative);
+    $file = BASE_PATH . '/public/' . ltrim($relative, '/');
+    $ver = is_file($file) ? (string) filemtime($file) : (string) time();
+    return $url . '?v=' . $ver;
+}
+
+function brand_logo(): string
+{
+    return brand_asset_url(brand_logo_path());
+}
+
+function brand_favicon(): string
+{
+    return brand_asset_url(brand_favicon_path());
+}
+
+function brand_theme_defaults(): array
+{
+    return [
+        'primary' => '#F5A01B',
+        'deep'    => '#d4890f',
+        'soft'    => '#fff4e5',
+        'hover'   => '#fff8ec',
+        'rgb'     => '245, 160, 27',
+    ];
+}
+
+function brand_theme(bool $refresh = false): array
+{
+    static $theme = null;
+    if ($theme !== null && !$refresh) {
+        return $theme;
+    }
+
+    $logo = brand_logo_path();
+    if ($logo === brand_default_logo_path()) {
+        return $theme = brand_theme_defaults();
+    }
+
+    $file = BASE_PATH . '/public/' . $logo;
+    $source = $logo . '|' . (is_file($file) ? (string) filemtime($file) : '0');
+    if (
+        !$refresh
+        && setting('company_theme_source') === $source
+        && preg_match('/^#[0-9a-fA-F]{6}$/', (string) setting('company_theme_primary', ''))
+    ) {
+        return $theme = [
+            'primary' => (string) setting('company_theme_primary'),
+            'deep'    => (string) setting('company_theme_deep', brand_theme_defaults()['deep']),
+            'soft'    => (string) setting('company_theme_soft', brand_theme_defaults()['soft']),
+            'hover'   => (string) setting('company_theme_hover', brand_theme_defaults()['hover']),
+            'rgb'     => (string) setting('company_theme_rgb', brand_theme_defaults()['rgb']),
+        ];
+    }
+
+    $extracted = brand_extract_theme($file);
+    if ($extracted) {
+        brand_store_theme($extracted, $source);
+        return $theme = $extracted;
+    }
+    return $theme = brand_theme_defaults();
+}
+
+function brand_theme_refresh(): array
+{
+    settings_all(true);
+    return brand_theme(true);
+}
+
+function brand_extract_theme(string $file): ?array
+{
+    if (!is_file($file) || !function_exists('imagecreatetruecolor')) {
+        return null;
+    }
+    $ext = strtolower(pathinfo($file, PATHINFO_EXTENSION));
+    $im = match ($ext) {
+        'png' => @imagecreatefrompng($file),
+        'jpg', 'jpeg' => @imagecreatefromjpeg($file),
+        'gif' => @imagecreatefromgif($file),
+        'webp' => function_exists('imagecreatefromwebp') ? @imagecreatefromwebp($file) : false,
+        default => false,
+    };
+    if (!$im) {
+        return null;
+    }
+
+    $w = imagesx($im);
+    $h = imagesy($im);
+    $maxSide = 420;
+    if (max($w, $h) > $maxSide && function_exists('imagecreatetruecolor')) {
+        $scale = $maxSide / max($w, $h);
+        $nw = max(1, (int) round($w * $scale));
+        $nh = max(1, (int) round($h * $scale));
+        $small = imagecreatetruecolor($nw, $nh);
+        if ($small) {
+            imagealphablending($small, false);
+            imagesavealpha($small, true);
+            $transparent = imagecolorallocatealpha($small, 0, 0, 0, 127);
+            imagefilledrectangle($small, 0, 0, $nw, $nh, $transparent);
+            imagecopyresampled($small, $im, 0, 0, 0, 0, $nw, $nh, $w, $h);
+            imagedestroy($im);
+            $im = $small;
+            $w = $nw;
+            $h = $nh;
+        }
+    }
+    $step = max(1, (int) floor(max($w, $h) / 280));
+    $bins = [];
+    for ($y = 0; $y < $h; $y += $step) {
+        for ($x = 0; $x < $w; $x += $step) {
+            $rgb = imagecolorat($im, $x, $y);
+            $a = ($rgb & 0x7F000000) >> 24;
+            if ($a > 90) {
+                continue;
+            }
+            $r = ($rgb >> 16) & 255;
+            $g = ($rgb >> 8) & 255;
+            $b = $rgb & 255;
+            $max = max($r, $g, $b);
+            $min = min($r, $g, $b);
+            $sat = $max === 0 ? 0 : ($max - $min) / $max;
+            $val = $max / 255;
+            if ($sat < 0.22 || $val < 0.28 || $val > 0.96) {
+                continue;
+            }
+            $hue = brand_rgb_hue($r, $g, $b);
+            $bin = (int) floor($hue / 20);
+            if (!isset($bins[$bin])) {
+                $bins[$bin] = ['n' => 0, 'sat' => 0, 'px' => []];
+            }
+            $bins[$bin]['n']++;
+            $bins[$bin]['sat'] += $sat;
+            $bins[$bin]['px'][] = [$r, $g, $b, $sat, $val];
+        }
+    }
+    imagedestroy($im);
+    if (!$bins) {
+        return null;
+    }
+
+    uasort($bins, function ($a, $b) {
+        return ($b['n'] * ($b['sat'] / max(1, $b['n']))) <=> ($a['n'] * ($a['sat'] / max(1, $a['n'])));
+    });
+    $best = reset($bins);
+    $pixels = $best['px'];
+    $bright = array_values(array_filter($pixels, static fn($px) => $px[4] >= 0.45 && $px[3] >= 0.28));
+    if (count($bright) >= 8) {
+        $pixels = $bright;
+    }
+    usort($pixels, static fn($a, $b) => ($b[3] * $b[4]) <=> ($a[3] * $a[4]));
+    $take = max(1, (int) ceil(count($pixels) * 0.4));
+    $r = $g = $b = 0;
+    for ($i = 0; $i < $take; $i++) {
+        $r += $pixels[$i][0];
+        $g += $pixels[$i][1];
+        $b += $pixels[$i][2];
+    }
+    $r = (int) round($r / $take);
+    $g = (int) round($g / $take);
+    $b = (int) round($b / $take);
+
+    return [
+        'primary' => brand_rgb_hex($r, $g, $b),
+        'deep'    => brand_rgb_hex(...brand_adjust_rgb($r, $g, $b, 0.78)),
+        'soft'    => brand_rgb_hex(...brand_mix_white($r, $g, $b, 0.88)),
+        'hover'   => brand_rgb_hex(...brand_mix_white($r, $g, $b, 0.93)),
+        'rgb'     => $r . ', ' . $g . ', ' . $b,
+    ];
+}
+
+function brand_store_theme(array $theme, string $source): void
+{
+    try {
+        $db = Database::connect();
+        $stmt = $db->prepare(
+            'INSERT INTO settings (setting_key, setting_value, updated_at) VALUES (?, ?, NOW())
+             ON DUPLICATE KEY UPDATE setting_value = VALUES(setting_value), updated_at = NOW()'
+        );
+        foreach ([
+            'company_theme_primary' => $theme['primary'],
+            'company_theme_deep'    => $theme['deep'],
+            'company_theme_soft'    => $theme['soft'],
+            'company_theme_hover'   => $theme['hover'],
+            'company_theme_rgb'     => $theme['rgb'],
+            'company_theme_source'  => $source,
+        ] as $key => $value) {
+            $stmt->execute([$key, $value]);
+        }
+        settings_all(true);
+    } catch (Throwable $e) {
+        // Theme still works for this request even if settings cannot be saved.
+    }
+}
+
+function brand_rgb_hue(int $r, int $g, int $b): float
+{
+    $r /= 255;
+    $g /= 255;
+    $b /= 255;
+    $max = max($r, $g, $b);
+    $min = min($r, $g, $b);
+    $d = $max - $min;
+    if ($d == 0.0) {
+        return 0.0;
+    }
+    if ($max === $r) {
+        $h = fmod((($g - $b) / $d), 6);
+    } elseif ($max === $g) {
+        $h = (($b - $r) / $d) + 2;
+    } else {
+        $h = (($r - $g) / $d) + 4;
+    }
+    $h *= 60;
+    return $h < 0 ? $h + 360 : $h;
+}
+
+function brand_adjust_rgb(int $r, int $g, int $b, float $factor): array
+{
+    return [
+        max(0, min(255, (int) round($r * $factor))),
+        max(0, min(255, (int) round($g * $factor))),
+        max(0, min(255, (int) round($b * $factor))),
+    ];
+}
+
+function brand_mix_white(int $r, int $g, int $b, float $white): array
+{
+    return [
+        (int) round($r + (255 - $r) * $white),
+        (int) round($g + (255 - $g) * $white),
+        (int) round($b + (255 - $b) * $white),
+    ];
+}
+
+function brand_rgb_hex(int $r, int $g, int $b): string
+{
+    return sprintf('#%02x%02x%02x', $r, $g, $b);
+}
+
 function url(string $path = ''): string
 {
     return View::url($path);
@@ -239,6 +505,8 @@ function store_upload(?array $file, string $relativeDir, array $allowedMimes, st
             $mime = 'image/jpeg';
         } elseif (str_starts_with($head, "\x89PNG")) {
             $mime = 'image/png';
+        } elseif ($ext === 'ico' || str_starts_with($head, "\x00\x00\x01\x00")) {
+            $mime = 'image/x-icon';
         }
     }
     // octet-stream is never accepted directly — only remapped types above
@@ -248,6 +516,7 @@ function store_upload(?array $file, string $relativeDir, array $allowedMimes, st
     }
     $extMap = [
         'image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp', 'image/gif' => 'gif',
+        'image/x-icon' => 'ico', 'image/vnd.microsoft.icon' => 'ico',
         'application/pdf' => 'pdf', 'application/msword' => 'doc',
         'application/vnd.openxmlformats-officedocument.wordprocessingml.document' => 'docx',
     ];

@@ -3,7 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title><?= e($title ?? 'Ocean HRMS') ?> · Ocean Infotech</title>
+  <title><?= e($title ?? 'Ocean HRMS') ?> · <?= e(setting('company_name', 'AONExperts')) ?></title>
+  <?php \App\Core\View::partial('partials/favicon'); ?>
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -17,6 +18,7 @@
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.min.css">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
   <link rel="stylesheet" href="<?= asset('assets/css/app.css') ?>?v=<?= @filemtime(BASE_PATH . '/public/assets/css/app.css') ?>">
+  <?php \App\Core\View::partial('partials/brand-theme'); ?>
   <script>
     try { if (localStorage.getItem('oceanSidebar') === 'collapsed' && window.innerWidth >= 992) document.documentElement.classList.add('sb-collapsed'); } catch (e) {}
   </script>
@@ -91,7 +93,7 @@
       <?= $content ?>
     </main>
 
-    <div class="app-footer">Designed &amp; Developed by Ocean Infotech</div>
+    <div class="app-footer">Designed &amp; Developed by <a href="https://www.oceaninfotech.co.in/" target="_blank">Ocean Infotech</a></div>
   </div>
 </div>
 

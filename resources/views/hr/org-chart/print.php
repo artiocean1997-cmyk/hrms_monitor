@@ -1,6 +1,6 @@
 <?php
 $lh = $letterhead;
-$company = $lh['company'] ?? 'Ocean Infotech';
+$company = $lh['company'] ?? 'AONExperts';
 
 $renderNode = function (array $node, bool $leader = false, string $badge = '') use (&$renderNode): void {
     $photo = !empty($node['profile_photo']) ? asset($node['profile_photo']) : null;
@@ -42,20 +42,21 @@ $renderNode = function (array $node, bool $leader = false, string $badge = '') u
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Organization Chart · <?= e($company) ?></title>
+  <?php \App\Core\View::partial('partials/favicon'); ?>
   <?php \App\Core\View::partial('partials/letterhead-css', ['letterhead' => $lh]); ?>
   <style>
     body { font-size: 11px; }
     .ocp-title { text-align: center; margin: 0 0 4mm; }
     .ocp-title b { display: block; font-size: 15px; letter-spacing: .1em; text-transform: uppercase; font-weight: 800; }
     .ocp-title span {
-      display: inline-block; margin-top: 1.5mm; background: var(--soft); color: #9a5b00;
-      border: 1px solid #f7cf8f; border-radius: 20px; padding: .6mm 3.5mm; font-weight: 800; font-size: 10.5px;
+      display: inline-block; margin-top: 1.5mm; background: var(--soft); color: var(--brand);
+      border: 1px solid rgba(var(--brand-rgb, 245, 160, 27), .35); border-radius: 20px; padding: .6mm 3.5mm; font-weight: 800; font-size: 10.5px;
     }
     .ocp-meta { display: flex; justify-content: space-between; font-weight: 700; margin-bottom: 4mm; font-size: 10.5px; color: #4b5563; }
     .ocp-sec { margin-top: 3mm; text-align: center; }
     .ocp-sec h5 {
       margin: 0 0 3mm; font-size: 10px; letter-spacing: .08em; text-transform: uppercase;
-      color: #9a5b00; font-weight: 800;
+      color: var(--brand); font-weight: 800;
     }
     .ocp-dual { display: flex; justify-content: center; margin-bottom: 2mm; }
     .ocp-tree-dual { gap: 8mm; }
@@ -93,23 +94,23 @@ $renderNode = function (array $node, bool $leader = false, string $badge = '') u
       position: relative; z-index: 1; box-shadow: 0 1px 2px rgba(0,0,0,.04);
     }
     .ocp-card.is-leader {
-      width: 40mm; border-color: #f5c56a;
-      background: linear-gradient(180deg, #fffaf2, #fff);
+      width: 40mm; border-color: var(--brand);
+      background: linear-gradient(180deg, var(--soft), #fff);
     }
     .ocp-card.is-leader::before {
       content: ''; position: absolute; left: 0; right: 0; top: 0; height: 1.2mm;
-      border-radius: 3mm 3mm 0 0; background: #F5A01B;
+      border-radius: 3mm 3mm 0 0; background: var(--brand);
     }
     .ocp-photo {
       width: 14mm; height: 14mm; border-radius: 50%; overflow: hidden;
       display: grid; place-items: center; margin-bottom: 1.5mm;
-      background: #fff1dc; color: #c47800; font-weight: 800; font-size: 11px;
-      border: 1.5px solid #fff; box-shadow: 0 0 0 1.2px #f5c56a;
+      background: var(--soft); color: var(--brand); font-weight: 800; font-size: 11px;
+      border: 1.5px solid #fff; box-shadow: 0 0 0 1.2px var(--brand);
     }
-    .ocp-card.is-leader .ocp-photo { width: 16mm; height: 16mm; box-shadow: 0 0 0 1.5px #F5A01B; }
+    .ocp-card.is-leader .ocp-photo { width: 16mm; height: 16mm; box-shadow: 0 0 0 1.5px var(--brand); }
     .ocp-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
     .ocp-card b { display: block; font-size: 9.5px; font-weight: 800; line-height: 1.2; margin-bottom: .5mm; }
-    .ocp-role { display: block; font-size: 8px; font-weight: 800; color: #c47800; text-transform: uppercase; letter-spacing: .02em; }
+    .ocp-role { display: block; font-size: 8px; font-weight: 800; color: var(--brand); text-transform: uppercase; letter-spacing: .02em; }
     .ocp-dept, .ocp-code { display: block; font-size: 7.5px; color: #6b7280; font-weight: 600; margin-top: .3mm; }
     .ocp-note { margin-top: 5mm; text-align: center; color: #6b7280; font-size: 9px; }
   </style>

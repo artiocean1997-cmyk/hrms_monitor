@@ -21,6 +21,7 @@ $subjects = [
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title><?= e($typeLabel . ' · ' . $ref['no']) ?></title>
+  <?php \App\Core\View::partial('partials/favicon'); ?>
   <?php \App\Core\View::partial('partials/letterhead-css', ['letterhead' => $lh]); ?>
   <style>
     body { font-size: 12px; line-height: 1.6; }

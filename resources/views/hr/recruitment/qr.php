@@ -18,7 +18,7 @@
 <?php endif; ?>
 <div class="qr-poster" id="qrPoster">
   <div class="qr-poster-head">
-    <img src="<?= asset($app['brand']['logo']) ?>" alt="">
+    <img src="<?= brand_logo() ?>" alt="">
     <div><b><?= e($company) ?></b><small>Careers · Scan to apply</small></div>
   </div>
   <h2>SCAN TO APPLY</h2>
