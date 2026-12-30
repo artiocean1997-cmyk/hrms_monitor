@@ -39,7 +39,7 @@ class MonitoringService
         );
 
         $sessionId = (int) Database::connect()->lastInsertId();
-        activity_log('monitoring', 'session_started', ['employee_id' => $employeeId, 'attendance_id' => $attendanceId, 'session_id' => $sessionId]);
+        activity_log('monitoring', 'session_started', $sessionId, null, ['employee_id' => $employeeId, 'attendance_id' => $attendanceId]);
 
         return [
             'id' => $sessionId,
@@ -56,7 +56,7 @@ class MonitoringService
             "UPDATE employee_monitoring_sessions SET status = 'stopped', ended_at = ?, stop_reason = ? WHERE employee_id = ? AND status IN ('active', 'paused')",
             [$now, $reason, $employeeId]
         );
-        activity_log('monitoring', 'session_stopped', ['employee_id' => $employeeId, 'reason' => $reason]);
+        activity_log('monitoring', 'session_stopped', $employeeId, null, ['reason' => $reason]);
     }
 
     public static function pauseSession(int $employeeId, string $reason = 'on_break'): void

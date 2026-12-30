@@ -197,7 +197,7 @@ class MonitoringApiController extends Controller
             $deviceId = (int) Database::connect()->lastInsertId();
         }
 
-        activity_log('monitoring', 'device_paired', ['employee_id' => $empId, 'device_id' => $deviceId, 'platform' => $platform]);
+        activity_log('monitoring', 'device_paired', $deviceId, null, ['employee_id' => $empId, 'platform' => $platform]);
 
         $session = MonitoringService::getActiveSession($empId);
         if ($session) {
