@@ -335,19 +335,19 @@
         <p class="brand-tagline">Be seen, get connected · Desktop attendance monitor</p>
       </div>
 
-      <div class="notice" style="display:none">
-        This app stays visible while it runs. After Punch In, Ocean HRMS captures desktop screenshots and activity
-        during working hours. You can pause monitoring from this window.
+      <div class="notice">
+        Keep this app open. Connect this PC with your employee login, then Punch In on the same computer.
+        Screenshots start after Punch In.
       </div>
 
-      <div class="emp-name" id="empInfo" style="display:none">Waiting for Punch In...</div>
+      <div class="emp-name" id="empInfo">Waiting for device connection...</div>
 
-      <div class="status-row" style="display:none">
+      <div class="status-row">
         <span class="status-label">Status</span>
-        <span id="statusBadge" class="badge stopped">Waiting for Punch In</span>
+        <span id="statusBadge" class="badge stopped">Not connected</span>
       </div>
 
-      <div class="metrics" style="display:none">
+      <div class="metrics">
         <div class="metric">
           <small>Interval</small>
           <b><span id="intervalTxt">5</span> min</b>
@@ -362,24 +362,24 @@
         </div>
       </div>
 
-      <div style="display:none">
-    <div id="pairBox" style="margin-top:10px;">
-      <input id="pairEmail" type="email" placeholder="Employee Email" style="margin-bottom:8px;">
-      <input id="pairPassword" type="password" placeholder="Password">
-      <button id="pairBtn">Connect Device</button>
-      <div id="pairErr" class="error"></div>
-    </div>
-
-        <button id="pauseBtn" class="secondary hidden" style="display:none">Pause Monitoring</button>
-        <button id="resumeBtn" class="hidden" style="display:none">Resume Monitoring</button>
-        <div id="statusErr" class="error"></div>
+      <div id="pairBox" style="margin-top:10px;">
+        <label for="pairEmail">Employee Email or Code</label>
+        <input id="pairEmail" type="text" placeholder="Email or employee code" style="margin-bottom:8px;">
+        <label for="pairPassword">Password</label>
+        <input id="pairPassword" type="password" placeholder="Password">
+        <button id="pairBtn">Connect Device</button>
+        <div id="pairErr" class="error"></div>
       </div>
+
+      <button id="pauseBtn" class="secondary hidden">Pause Monitoring</button>
+      <button id="resumeBtn" class="hidden">Resume Monitoring</button>
+      <div id="statusErr" class="error"></div>
     </div>
 
-    <div class="card server-card" style="display:none">
+    <div class="card server-card">
       <h3>HRMS Server URL</h3>
       <label for="serverUrl">Connected server</label>
-      <input id="serverUrl" type="text" placeholder="http://localhost/newhrms">
+      <input id="serverUrl" type="text" placeholder="https://monitoring-hrms.oceanhub.co.in">
       <button id="saveUrlBtn" class="secondary">Save Server URL</button>
     </div>
 
@@ -394,11 +394,14 @@
       document.getElementById('pairBox').classList.toggle('hidden', !!s.token);
       document.getElementById('empInfo').textContent = s.employee
         ? `${s.employee.name} (${s.employee.employee_code})`
-        : 'Waiting for employee Punch In on HRMS...';
+        : (s.token ? 'Waiting for Punch In on this PC...' : 'Connect this device with employee login');
 
       const badge = document.getElementById('statusBadge');
       const status = s.sessionStatus || 'waiting';
-      if (s.shouldMonitor) {
+      if (!s.token) {
+        badge.textContent = 'Not connected';
+        badge.className = 'badge stopped';
+      } else if (s.shouldMonitor) {
         badge.textContent = 'Monitoring Active';
         badge.className = 'badge active';
       } else if (status === 'paused') {
@@ -436,8 +439,9 @@
       const errEl = document.getElementById('pairErr');
       errEl.textContent = '';
       try {
+        const current = await window.hrmsMonitor.getState();
         const res = await window.hrmsMonitor.pairDevice({
-          serverUrl: 'https://monitoring-hrms.oceanhub.co.in',
+          serverUrl: (document.getElementById('serverUrl').value || current.serverUrl || '').trim(),
           email: document.getElementById('pairEmail').value.trim(),
           password: document.getElementById('pairPassword').value,
         });

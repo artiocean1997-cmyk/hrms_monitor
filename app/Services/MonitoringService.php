@@ -27,10 +27,15 @@ class MonitoringService
             [$now, $employeeId]
         );
 
+        $deviceId = Database::value(
+            "SELECT id FROM employee_monitoring_devices WHERE employee_id = ? AND is_active = 1 AND revoked_at IS NULL ORDER BY COALESCE(last_seen_at, created_at) DESC LIMIT 1",
+            [$employeeId]
+        );
+
         Database::run(
-            "INSERT INTO employee_monitoring_sessions (company_id, employee_id, attendance_id, status, interval_minutes, started_at, first_capture_due_at, created_at)
-             VALUES (?, ?, ?, 'active', ?, ?, ?, ?)",
-            [$companyId, $employeeId, $attendanceId, $interval, $now, $firstDue, $now]
+            "INSERT INTO employee_monitoring_sessions (company_id, employee_id, attendance_id, device_id, status, interval_minutes, started_at, first_capture_due_at, created_at)
+             VALUES (?, ?, ?, ?, 'active', ?, ?, ?, ?)",
+            [$companyId, $employeeId, $attendanceId, $deviceId ?: null, $interval, $now, $firstDue, $now]
         );
 
         $sessionId = (int) Database::connect()->lastInsertId();

@@ -15,11 +15,17 @@ class MonitoringApiController extends Controller
             $hdrs = apache_request_headers();
             $header = $hdrs['Authorization'] ?? $hdrs['authorization'] ?? '';
         }
-        if (!preg_match('/^Bearer\s+([a-f0-9]{64})$/i', trim($header), $m)) {
+        $token = '';
+        if (preg_match('/^Bearer\s+([a-f0-9]{64})$/i', trim($header), $m)) {
+            $token = $m[1];
+        } else {
+            $token = trim((string) ($_SERVER['HTTP_X_DEVICE_TOKEN'] ?? ''));
+        }
+        if (!preg_match('/^[a-f0-9]{64}$/i', $token)) {
             $this->json(['ok' => false, 'message' => 'Missing or invalid device token.'], 401);
             return null;
         }
-        $hash = hash('sha256', $m[1]);
+        $hash = hash('sha256', $token);
         $device = Database::first(
             "SELECT d.*, e.first_name, e.last_name, e.employee_code
              FROM employee_monitoring_devices d
@@ -34,7 +40,7 @@ class MonitoringApiController extends Controller
         }
         Database::run(
             "UPDATE employee_monitoring_devices SET last_seen_at = NOW(), last_ip = ? WHERE id = ?",
-            [$_SERVER['REMOTE_ADDR'] ?? null, $device['id']]
+            [client_ip(), $device['id']]
         );
         return $device;
     }
@@ -50,7 +56,7 @@ class MonitoringApiController extends Controller
         }
         $osVersion = trim((string) ($body['os_version'] ?? ''));
         $appVersion = trim((string) ($body['app_version'] ?? '1.0.0'));
-        $ip = $_SERVER['REMOTE_ADDR'] ?? null;
+        $ip = client_ip();
 
         if ($deviceUuid === '') {
             $this->json(['ok' => false, 'message' => 'device_uuid is required.'], 422);
@@ -134,6 +140,10 @@ class MonitoringApiController extends Controller
 
         $emp = Database::first("SELECT id, first_name, last_name, employee_code FROM employees WHERE id = ?", [$empId]);
         $session = MonitoringService::getActiveSession($empId);
+        if ($session && empty($session['device_id'])) {
+            Database::run("UPDATE employee_monitoring_sessions SET device_id = ? WHERE id = ?", [$deviceId, $session['id']]);
+            $session['device_id'] = $deviceId;
+        }
 
         $this->json([
             'ok' => true,
@@ -155,7 +165,7 @@ class MonitoringApiController extends Controller
     {
         $body = json_decode(file_get_contents('php://input') ?: '{}', true) ?: $_POST;
         $identifier = trim((string) ($body['email'] ?? $body['identifier'] ?? ''));
-        $password = (string) ($body['password'] ?? '');
+        $password = (string) ($body['password'] ?? $body['passcode'] ?? $body['secret'] ?? '');
         $deviceUuid = trim((string) ($body['device_uuid'] ?? ''));
         $deviceName = trim((string) ($body['device_name'] ?? 'Desktop'));
         $platform = strtolower(trim((string) ($body['platform'] ?? 'other')));
@@ -171,15 +181,15 @@ class MonitoringApiController extends Controller
         }
 
         $user = Database::first(
-            "SELECT u.id, u.password_hash, u.employee_id, u.is_active, e.first_name, e.last_name, e.employee_code
+            "SELECT u.id, u.password, u.status, e.id AS employee_id, e.first_name, e.last_name, e.employee_code
              FROM users u
-             JOIN employees e ON e.id = u.employee_id
-             WHERE (u.email = ? OR e.employee_code = ?) AND u.employee_id IS NOT NULL
+             INNER JOIN employees e ON e.user_id = u.id
+             WHERE (u.email = ? OR u.username = ? OR e.employee_code = ?) AND u.status = 1
              LIMIT 1",
-            [$identifier, $identifier]
+            [$identifier, $identifier, $identifier]
         );
 
-        if (!$user || !(int) $user['is_active'] || !password_verify($password, $user['password_hash'])) {
+        if (!$user || !password_verify($password, $user['password'])) {
             $this->json(['ok' => false, 'message' => 'Invalid employee credentials.'], 401);
             return;
         }
@@ -199,19 +209,24 @@ class MonitoringApiController extends Controller
                 "UPDATE employee_monitoring_devices
                  SET device_name = ?, platform = ?, os_version = ?, app_version = ?, token_hash = ?, is_active = 1, revoked_at = NULL, last_seen_at = NOW(), last_ip = ?
                  WHERE id = ?",
-                [$deviceName, $platform, $osVersion, $appVersion, $tokenHash, $_SERVER['REMOTE_ADDR'] ?? null, $existing['id']]
+                [$deviceName, $platform, $osVersion, $appVersion, $tokenHash, client_ip(), $existing['id']]
             );
             $deviceId = (int) $existing['id'];
         } else {
             Database::run(
                 "INSERT INTO employee_monitoring_devices (company_id, employee_id, device_uuid, device_name, platform, os_version, app_version, token_hash, is_active, last_seen_at, last_ip, created_at)
                  VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1, NOW(), ?, NOW())",
-                [$companyId, $empId, $deviceUuid, $deviceName, $platform, $osVersion, $appVersion, $tokenHash, $_SERVER['REMOTE_ADDR'] ?? null]
+                [$companyId, $empId, $deviceUuid, $deviceName, $platform, $osVersion, $appVersion, $tokenHash, client_ip()]
             );
             $deviceId = (int) Database::connect()->lastInsertId();
         }
 
         activity_log('monitoring', 'device_paired', ['employee_id' => $empId, 'device_id' => $deviceId, 'platform' => $platform]);
+
+        $session = MonitoringService::getActiveSession($empId);
+        if ($session && empty($session['device_id'])) {
+            Database::run("UPDATE employee_monitoring_sessions SET device_id = ? WHERE id = ?", [$deviceId, $session['id']]);
+        }
 
         $this->json([
             'ok' => true,
@@ -246,7 +261,7 @@ class MonitoringApiController extends Controller
                 $version,
                 $accepted,
                 $accepted ? null : date('Y-m-d H:i:s'),
-                $_SERVER['REMOTE_ADDR'] ?? null,
+                client_ip(),
                 substr($_SERVER['HTTP_USER_AGENT'] ?? 'Electron', 0, 255),
             ]
         );
@@ -313,6 +328,8 @@ class MonitoringApiController extends Controller
             'ok' => true,
             'should_monitor' => $shouldMonitor,
             'status' => $session['status'] ?? 'stopped',
+            'session_status' => $session['status'] ?? 'stopped',
+            'interval_minutes' => MonitoringService::getCaptureIntervalMinutes(),
         ]);
     }
 

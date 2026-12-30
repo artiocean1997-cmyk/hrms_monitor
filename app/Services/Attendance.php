@@ -367,7 +367,7 @@ class Attendance
     {
         Database::run(
             'INSERT INTO attendance_logs (employee_id, punch_type, punched_at, ip_address, created_at) VALUES (?, ?, ?, ?, NOW())',
-            [$employeeId, $type, $at, $_SERVER['REMOTE_ADDR'] ?? null]
+            [$employeeId, $type, $at, client_ip()]
         );
     }
 

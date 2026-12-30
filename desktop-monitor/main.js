@@ -52,24 +52,42 @@ function getOrCreateDeviceUuid() {
   return crypto.createHash('sha256').update(os.hostname() + '|' + os.platform() + '|' + os.arch()).digest('hex').slice(0, 32);
 }
 
+function normalizeServerUrl(url) {
+  return String(url || '').trim().replace(/\/+$/, '');
+}
+
+function isLocalServerUrl(url) {
+  return /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?(\/|$)/i.test(normalizeServerUrl(url));
+}
+
 function loadBundledDefault() {
   try {
     const bundled = path.join(__dirname, 'default-config.json');
     if (fs.existsSync(bundled)) {
       const saved = JSON.parse(fs.readFileSync(bundled, 'utf8'));
-      if (saved.serverUrl) state.serverUrl = String(saved.serverUrl).replace(/\/+$/, '');
+      if (saved.serverUrl) state.serverUrl = normalizeServerUrl(saved.serverUrl);
     }
   } catch (_) { }
 }
 
 function loadConfig() {
   loadBundledDefault();
+  const bundledUrl = state.serverUrl || DEFAULT_SERVER_URL;
   try {
     if (fs.existsSync(CONFIG_FILE)) {
       const saved = JSON.parse(fs.readFileSync(CONFIG_FILE, 'utf8'));
       state = { ...state, ...saved };
     }
   } catch (_) { }
+  state.serverUrl = normalizeServerUrl(state.serverUrl);
+  // Old employee installs saved localhost. Point them at the live HRMS URL.
+  if (!state.serverUrl || (isLocalServerUrl(state.serverUrl) && bundledUrl && !isLocalServerUrl(bundledUrl))) {
+    state.serverUrl = bundledUrl || DEFAULT_SERVER_URL;
+    state.token = '';
+    state.deviceId = null;
+    state.employee = null;
+    saveConfig();
+  }
   if (!state.serverUrl) state.serverUrl = DEFAULT_SERVER_URL;
   state.deviceUuid = getOrCreateDeviceUuid();
 }
@@ -129,7 +147,10 @@ async function apiFetch(endpoint, options = {}) {
   if (!state.serverUrl) throw new Error('Server URL not configured');
   const url = state.serverUrl.replace(/\/+$/, '') + endpoint;
   const headers = { ...(options.headers || {}) };
-  if (state.token) headers['Authorization'] = `Bearer ${state.token}`;
+  if (state.token) {
+    headers['Authorization'] = `Bearer ${state.token}`;
+    headers['X-Device-Token'] = state.token;
+  }
   const res = await fetch(url, { ...options, headers });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
@@ -330,7 +351,7 @@ function appIcon() {
 function createWindow() {
   mainWindow = new BrowserWindow({
     width: 500,
-    height: 860,
+    height: 820,
     show: true,
     resizable: false,
     autoHideMenuBar: true,
@@ -544,19 +565,27 @@ ipcMain.handle('set-server-url', async (_e, serverUrl) => {
 
 ipcMain.handle('pair-device', async (_e, { serverUrl, email, password }) => {
   state.serverUrl = serverUrl.trim();
-  const res = await apiFetch('/api/monitoring/pair', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      email,
-      password,
-      device_uuid: state.deviceUuid,
-      device_name: os.hostname(),
-      platform: os.platform(),
-      os_version: os.release(),
-      app_version: app.getVersion(),
-    }),
-  });
+  const payload = {
+    email,
+    identifier: email,
+    passcode: password,
+    device_uuid: state.deviceUuid,
+    device_name: os.hostname(),
+    platform: os.platform(),
+    os_version: os.release(),
+    app_version: app.getVersion(),
+  };
+  let res;
+  try {
+    res = await apiFetch('/api/monitoring/connect', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+  } catch (err) {
+    if (err.status !== 404) throw err;
+    throw new Error('HRMS server needs the latest monitoring update before Connect Device can work.');
+  }
   state.token = res.token;
   state.deviceId = res.device_id;
   state.employee = res.employee;

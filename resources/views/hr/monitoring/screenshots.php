@@ -19,7 +19,7 @@
 <div class="panel mb-3">
   <div class="panel-body">
     <strong>Desktop Monitor app</strong>
-    <p class="mb-2 text-muted">Employees should install and keep <code>Ocean-HRMS-Monitor.exe</code> open on their PC. Screenshot capture starts after Punch In. The app window and tray icon stay visible while it runs.</p>
+    <p class="mb-2 text-muted">Employees should install and keep <code>Ocean-HRMS-Monitor.exe</code> open on their PC. After the app opens, they can connect with employee email/code and password, then Punch In on the same PC. Screenshot capture starts after Punch In. The app window and tray icon stay visible while it runs.</p>
     <a href="<?= e(asset('downloads/Ocean-HRMS-Monitor.exe')) ?>" class="btn btn-sm btn-outline-secondary" download>
       <i class="fa-solid fa-file-arrow-down me-1"></i> Ocean-HRMS-Monitor.exe (~68 MB)
     </a>

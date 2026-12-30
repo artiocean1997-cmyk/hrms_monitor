@@ -18,7 +18,7 @@
     "appId": "in.co.oceaninfotech.hrms.monitor",
     "productName": "Ocean HRMS Monitor",
     "directories": {
-      "output": "dist"
+      "output": "dist7"
     },
     "files": [
       "main.js",
