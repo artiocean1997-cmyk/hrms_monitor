@@ -218,7 +218,7 @@ $company = $company ?? 'AONExperts';
 
   <p class="note">
     Leave = Paid Leave only · Sick Leave unpaid (not in Gross) · Deduction = PT only ·
-    Generated <?= date('d-m-Y h:i A') ?> · Ocean HRMS
+    Generated <?= date('d-m-Y h:i A') ?> · <?= e($company) ?>
   </p>
 </div>
 

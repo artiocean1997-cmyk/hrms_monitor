@@ -60,7 +60,7 @@ class EmployeeLogin
         Database::run('UPDATE employees SET user_id = ?, updated_at = NOW() WHERE id = ?', [$userId, $employeeId]);
 
         (new Employee())->addTimeline($employeeId, 'Employee login created', 'Portal username ' . $username);
-        notify($userId, 'Welcome to Ocean HRMS', 'Your employee login is ready. Use the employee portal to punch attendance and apply for leave.', 'employee/dashboard');
+        notify($userId, 'Welcome to ' . setting('company_name', 'AONExperts'), 'Your employee login is ready. Use the employee portal to punch attendance and apply for leave.', 'employee/dashboard');
         activity_log('employee', 'login_created', $employeeId);
 
         return ['username' => $username, 'password' => $password, 'user_id' => $userId];

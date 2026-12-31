@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <title>404 · Ocean HRMS</title>
+  <title>404 · <?= e(setting('company_name', 'AONExperts')) ?></title>
   <?php \App\Core\View::partial('partials/favicon'); ?>
   <style>
     body{font-family:"Cabin",Calibri,"Segoe UI",Arial,sans-serif;background:#f3f4f6;display:grid;place-items:center;min-height:100vh;margin:0;color:#211F23}

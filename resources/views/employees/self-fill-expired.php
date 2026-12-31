@@ -20,7 +20,7 @@
 <main class="cr-wrap">
   <section class="cr-card cr-intro">
     <div class="cr-logo"><img src="<?= brand_logo() ?>" alt=""></div>
-    <span class="cr-kicker">Ocean HRMS</span>
+    <span class="cr-kicker"><?= e($company) ?></span>
     <h1>Link expired</h1>
     <p class="cr-text text-center"><?= e($message ?? 'This form link is no longer valid.') ?></p>
     <p class="cr-note"><i class="fa-solid fa-headset me-1"></i>Please contact HR for a new QR / WhatsApp link.</p>

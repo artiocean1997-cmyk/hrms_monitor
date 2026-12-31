@@ -24,7 +24,7 @@
       </div>
       <div class="col-md-5">
         <label class="form-label">Admin / Employee</label>
-        <select name="user_id" class="form-select">
+        <select name="user_id" class="form-select select2" data-placeholder="Search admin or employee">
           <option value="0">All (Admin &amp; Employees)</option>
           <?php foreach ($activityUsers as $u): ?>
             <?php

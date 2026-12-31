@@ -55,6 +55,11 @@ if (!writeBrandPng($iconSource, __DIR__ . '/icon.png', true)) {
     exit(1);
 }
 
+if (!writeBrandIco(__DIR__ . '/icon.png', __DIR__ . '/icon.ico')) {
+    fwrite(STDERR, "Could not write company icon.ico\n");
+    exit(1);
+}
+
 $out = __DIR__ . '/default-config.json';
 $json = json_encode([
     'serverUrl' => $url,
@@ -69,7 +74,7 @@ brandHtmlFile(__DIR__ . '/offline.template.html', __DIR__ . '/offline.html', $co
 brandHtmlFile(__DIR__ . '/renderer.template.html', __DIR__ . '/renderer.html', $companyName);
 
 echo "Wrote {$out} with serverUrl {$url} and companyName {$companyName}\n";
-echo "Branded logo.png and icon.png from company settings\n";
+echo "Branded logo.png, icon.png and icon.ico from company settings\n";
 
 function brandHtmlFile(string $template, string $file, string $companyName): void
 {
@@ -142,6 +147,80 @@ function writeBrandPng(string $source, string $dest, bool $squareIcon): bool
     imagedestroy($canvas);
     imagedestroy($image);
     return $ok;
+}
+
+function writeBrandIco(string $pngPath, string $icoPath): bool
+{
+    if (!is_file($pngPath) || !function_exists('imagecreatetruecolor')) {
+        return false;
+    }
+
+    $source = @imagecreatefrompng($pngPath);
+    if (!$source) {
+        return false;
+    }
+
+    $sizes = [16, 24, 32, 48, 64, 128, 256];
+    $images = [];
+    foreach ($sizes as $size) {
+        $canvas = imagecreatetruecolor($size, $size);
+        imagealphablending($canvas, false);
+        imagesavealpha($canvas, true);
+        $transparent = imagecolorallocatealpha($canvas, 0, 0, 0, 127);
+        imagefilledrectangle($canvas, 0, 0, $size, $size, $transparent);
+        imagealphablending($canvas, true);
+        imagecopyresampled($canvas, $source, 0, 0, 0, 0, $size, $size, imagesx($source), imagesy($source));
+        $dib = brandIconDib($canvas);
+        imagedestroy($canvas);
+        if ($dib === '') {
+            imagedestroy($source);
+            return false;
+        }
+        $images[] = ['size' => $size, 'data' => $dib];
+    }
+    imagedestroy($source);
+
+    $count = count($images);
+    $offset = 6 + (16 * $count);
+    $ico = pack('vvv', 0, 1, $count);
+    $payload = '';
+    foreach ($images as $image) {
+        $size = $image['size'];
+        $length = strlen($image['data']);
+        $dimension = $size >= 256 ? 0 : $size;
+        $ico .= pack('CCCCvvVV', $dimension, $dimension, 0, 0, 1, 32, $length, $offset);
+        $payload .= $image['data'];
+        $offset += $length;
+    }
+
+    return file_put_contents($icoPath, $ico . $payload) !== false;
+}
+
+function brandIconDib($image): string
+{
+    $width = imagesx($image);
+    $height = imagesy($image);
+    if ($width < 1 || $height < 1) {
+        return '';
+    }
+
+    $header = pack('V3v2V6', 40, $width, $height * 2, 1, 32, 0, 0, 0, 0, 0, 0);
+    $xor = '';
+    for ($y = $height - 1; $y >= 0; $y--) {
+        for ($x = 0; $x < $width; $x++) {
+            $rgba = imagecolorat($image, $x, $y);
+            $gdAlpha = ($rgba & 0x7F000000) >> 24;
+            $alpha = 255 - (int) round($gdAlpha * 255 / 127);
+            $red = ($rgba >> 16) & 0xFF;
+            $green = ($rgba >> 8) & 0xFF;
+            $blue = $rgba & 0xFF;
+            $xor .= pack('C4', $blue, $green, $red, $alpha);
+        }
+    }
+
+    $maskRowSize = (int) (ceil($width / 32) * 4);
+    $andMask = str_repeat("\0", $maskRowSize * $height);
+    return $header . $xor . $andMask;
 }
 
 function loadBrandImage(string $file)

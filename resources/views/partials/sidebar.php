@@ -11,7 +11,7 @@ function group_open(string $page, array $keys): string {
 ?>
 <aside class="sidebar" id="sidebar">
   <div class="sidebar-brand">
-    <a href="<?= url($isEmp ? 'employee/dashboard' : 'dashboard') ?>" class="brand-logo" title="Ocean HRMS">
+    <a href="<?= url($isEmp ? 'employee/dashboard' : 'dashboard') ?>" class="brand-logo" title="<?= e(setting('company_name', 'AONExperts')) ?>">
       <img src="<?= brand_logo() ?>" alt="<?= e(setting('company_name', 'AONExperts')) ?>">
     </a>
     <button type="button" class="sidebar-collapse-btn" id="sidebarCollapse" title="Collapse to icons" aria-label="Toggle sidebar">

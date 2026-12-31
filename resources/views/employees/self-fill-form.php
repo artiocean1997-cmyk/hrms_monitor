@@ -250,7 +250,7 @@ $nextCode = $nextCode ?? '';
     <div class="cr-logo"><i class="fa-solid fa-circle-check" style="font-size:42px;color:#16a34a"></i></div>
     <span class="cr-kicker">Submitted</span>
     <h1>Thank you!</h1>
-    <p class="cr-text text-center" id="sfDoneMsg">Your details are saved in Ocean HRMS.</p>
+    <p class="cr-text text-center" id="sfDoneMsg">Your details are saved in <?= e($company) ?>.</p>
   </section>
 
 </main>

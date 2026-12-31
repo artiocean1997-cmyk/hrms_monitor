@@ -447,6 +447,13 @@ async function flushUploadQueue() {
   updateQueueCount();
 }
 
+function clearLegacyOceanLoginItem() {
+  execFile('reg', ['query', 'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run', '/v', 'electron.app.Electron'], { timeout: 5000, encoding: 'utf8' }, (err, stdout) => {
+    if (err || !/Ocean HRMS Monitor/i.test(String(stdout || ''))) return;
+    execFile('reg', ['delete', 'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run', '/v', 'electron.app.Electron', '/f'], { timeout: 5000 }, () => { });
+  });
+}
+
 function appIcon() {
   const iconPath = path.join(__dirname, 'icon.png');
   if (fs.existsSync(iconPath)) {
@@ -496,6 +503,10 @@ function createWindow() {
       e.preventDefault();
       if (/^https?:/i.test(url)) shell.openExternal(url);
     }
+  });
+  mainWindow.on('page-title-updated', (event) => {
+    event.preventDefault();
+    updateWindowChrome();
   });
   mainWindow.webContents.on('did-finish-load', async () => {
     const current = mainWindow.webContents.getURL();
@@ -557,6 +568,10 @@ function createTray() {
   }
 }
 
+if (process.platform === 'win32') {
+  app.setAppUserModelId('in.co.oceaninfotech.hrms.monitor');
+}
+
 const gotLock = app.requestSingleInstanceLock();
 if (!gotLock) {
   app.quit();
@@ -571,9 +586,11 @@ app.whenReady().then(() => {
   logLine('app ready');
   Menu.setApplicationMenu(null);
   if (app.isPackaged && process.platform === 'win32') {
+    clearLegacyOceanLoginItem();
     app.setLoginItemSettings({
       openAtLogin: true,
       path: process.execPath,
+      name: COMPANY_NAME,
     });
   }
   loadConfig();

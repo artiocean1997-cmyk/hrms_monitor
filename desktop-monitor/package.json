@@ -1,7 +1,7 @@
 {
   "name": "ocean-hrms-monitor",
   "version": "1.0.0",
-  "description": "Cross-platform Employee Desktop Screenshot Monitoring App for Ocean HRMS",
+  "description": "Employee Desktop Screenshot Monitoring App",
   "main": "main.js",
   "scripts": {
     "start": "php write-default-config.php && electron .",
@@ -17,7 +17,7 @@
   },
   "build": {
     "appId": "in.co.oceaninfotech.hrms.monitor",
-    "productName": "Ocean HRMS Monitor",
+    "productName": "AONExperts",
     "directories": {
       "output": "dist7"
     },
@@ -27,27 +27,29 @@
       "renderer.html",
       "offline.html",
       "icon.png",
+      "icon.ico",
       "logo.png",
       "default-config.json"
     ],
     "win": {
       "target": ["nsis"],
-      "icon": "icon.png",
+      "icon": "icon.ico",
       "signAndEditExecutable": false,
-      "artifactName": "Ocean-HRMS-Monitor-Setup.${ext}"
+      "artifactName": "AONExperts-HRMS-Monitor-Setup.${ext}"
     },
     "nsis": {
       "oneClick": false,
-      "perMachine": false,
+      "perMachine": true,
       "allowElevation": true,
       "allowToChangeInstallationDirectory": false,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
-      "shortcutName": "Ocean HRMS Monitor",
+      "shortcutName": "AONExperts",
       "runAfterFinish": true,
       "deleteAppDataOnUninstall": false,
       "installerLanguages": ["en_US"],
-      "artifactName": "Ocean-HRMS-Monitor-Setup.${ext}"
+      "artifactName": "AONExperts-HRMS-Monitor-Setup.${ext}",
+      "include": "installer.nsh"
     },
     "mac": {
       "target": ["dmg"],

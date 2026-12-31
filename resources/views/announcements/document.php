@@ -150,7 +150,7 @@ if (!$paras && $desc !== '') {
       </div>
     </div>
 
-    <p class="ann-note">Official notice · Ocean HRMS · Computer generated</p>
+    <p class="ann-note">Official notice · <?= e($company) ?> · Computer generated</p>
   </div>
 </div>
 

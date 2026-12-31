@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title><?= e($title ?? 'Login - Ocean HRMS') ?></title>
+  <title><?= e($title ?? ('Login - ' . setting('company_name', 'AONExperts'))) ?></title>
   <?php \App\Core\View::partial('partials/favicon'); ?>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -190,8 +190,7 @@
 
       <div class="login-card-foot">
         <span class="foot-label">Designed &amp; Developed by</span>
-        <span class="foot-brand"><a href="https://www.oceaninfotech.co.in/" target="_blank">Ocean Infotech</a></span>
-        <!-- <span class="foot-brand"><?= e(setting('company_name', 'AONExperts')) ?></span> -->
+        <span class="foot-brand"><?= e(setting('company_name', 'AONExperts')) ?></span>
       </div>
     </div>
 

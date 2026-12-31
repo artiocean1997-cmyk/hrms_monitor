@@ -19,7 +19,7 @@
 <div class="panel mb-3">
   <div class="panel-body">
     <strong>Desktop Monitor app</strong>
-    <p class="mb-2 text-muted">Download <code>AONExperts-HRMS-Monitor-Setup.exe</code> on that employee's own PC and run the installer. After install, open <b>Ocean HRMS Monitor</b> from the Desktop or Start Menu. The employee logs in and punches in inside this app. Chrome is not required. Keep the app open during work. Screenshots start after Punch In and are taken from the PC where the app is running. Device shows the Windows PC name, not the employee name.</p>
+    <p class="mb-2 text-muted">Download <code>AONExperts-HRMS-Monitor-Setup.exe</code> on that employee's own PC and run the installer. After install, open <b><?= e(setting('company_name', 'AONExperts')) ?></b> from the Desktop or Start Menu. The employee logs in and punches in inside this app. Chrome is not required. Keep the app open during work. Screenshots start after Punch In and are taken from the PC where the app is running. Device shows the Windows PC name, not the employee name.</p>
     <a href="<?= e(asset('downloads/AONExperts-HRMS-Monitor-Setup.exe')) ?>" class="btn btn-sm btn-outline-secondary" download>
       <i class="fa-solid fa-file-arrow-down me-1"></i> AONExperts-HRMS-Monitor-Setup.exe
     </a>
@@ -36,7 +36,7 @@
       </div>
       <div class="col-md-5">
         <label class="form-label">Employee</label>
-        <select name="employee_id" class="form-select">
+        <select name="employee_id" class="form-select select2" data-placeholder="Search employee">
           <option value="0">All Employees</option>
           <?php foreach ($employees as $emp): ?>
             <option value="<?= (int) $emp['id'] ?>" <?= $empId === (int) $emp['id'] ? 'selected' : '' ?>>

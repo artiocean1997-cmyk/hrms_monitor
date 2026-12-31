@@ -73,7 +73,7 @@ class DbSyncController extends Controller
         }
 
         header('Content-Type: text/html; charset=utf-8');
-        echo '<!DOCTYPE html><html><head><meta charset="utf-8"><title>Ocean HRMS · DB Sync</title>';
+        echo '<!DOCTYPE html><html><head><meta charset="utf-8"><title>' . htmlspecialchars(setting('company_name', 'AONExperts'), ENT_QUOTES, 'UTF-8') . ' · DB Sync</title>';
         echo '<style>
           body{font-family:Segoe UI,system-ui,sans-serif;background:#f6f4f8;color:#211F23;margin:0;padding:32px}
           .box{max-width:720px;margin:0 auto;background:#fff;border-radius:16px;padding:24px 28px;box-shadow:0 8px 24px rgba(0,0,0,.06);border:1px solid #efe8df}
@@ -82,7 +82,7 @@ class DbSyncController extends Controller
           ul{margin:0;padding:0;list-style:none} li{padding:8px 12px;border-bottom:1px solid #f0ebe3;font-size:13.5px;font-family:ui-monospace,Consolas,monospace}
           li:last-child{border:0} .badge{display:inline-block;background:#fff4e5;color:#c47800;font-weight:800;font-size:11px;padding:4px 10px;border-radius:999px;margin-bottom:12px}
         </style></head><body><div class="box">';
-        echo '<div class="badge">Ocean HRMS · DB Sync</div>';
+        echo '<div class="badge">' . htmlspecialchars(setting('company_name', 'AONExperts'), ENT_QUOTES, 'UTF-8') . ' · DB Sync</div>';
         echo '<h1>Database Sync</h1>';
         echo '<p class="sub">exit_date · designations (Flutter / BDM / BDE) · self-fill QR · org chart · letters · attendance (safe to re-run)</p>';
 

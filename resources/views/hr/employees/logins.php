@@ -95,7 +95,7 @@ $portalUrl = url('login');
                 <div class="action-btns">
                   <?php if ($r['password'] !== null): ?>
                     <button type="button" class="btn-icon js-copy" title="Copy login details"
-                      data-copy="<?= e("Ocean HRMS Employee Login\nURL: {$portalUrl}\nUsername: {$r['username']}\nPassword: {$r['password']}") ?>"><i class="fa-solid fa-share-nodes"></i></button>
+                      data-copy="<?= e(setting('company_name', 'AONExperts') . " Employee Login\nURL: {$portalUrl}\nUsername: {$r['username']}\nPassword: {$r['password']}") ?>"><i class="fa-solid fa-share-nodes"></i></button>
                   <?php endif; ?>
                   <form method="post" action="<?= url('employees/' . $r['id'] . '/login') ?>" class="d-inline">
                     <?= csrf_field() ?><input type="hidden" name="back" value="logins">

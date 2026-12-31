@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title><?= e($title ?? 'Ocean HRMS') ?> · <?= e(setting('company_name', 'AONExperts')) ?></title>
+  <title><?= e($title ?? setting('company_name', 'AONExperts')) ?> · <?= e(setting('company_name', 'AONExperts')) ?></title>
   <?php \App\Core\View::partial('partials/favicon'); ?>
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
@@ -93,7 +93,7 @@
       <?= $content ?>
     </main>
 
-    <div class="app-footer">Designed &amp; Developed by <a href="https://www.oceaninfotech.co.in/" target="_blank">Ocean Infotech</a></div>
+    <div class="app-footer">Designed &amp; Developed by <?= e(setting('company_name', 'AONExperts')) ?></div>
   </div>
 </div>
 

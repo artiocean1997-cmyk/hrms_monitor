@@ -30,9 +30,18 @@ function brand_logo_path(): string
     return brand_file_path('company_logo', brand_default_logo_path());
 }
 
+function brand_default_favicon_path(): string
+{
+    $favicon = 'assets/uploads/logo/company-default-favicon.png';
+    if (is_file(BASE_PATH . '/public/' . $favicon)) {
+        return $favicon;
+    }
+    return brand_default_logo_path();
+}
+
 function brand_favicon_path(): string
 {
-    return brand_file_path('company_favicon', brand_logo_path());
+    return brand_file_path('company_favicon', brand_default_favicon_path());
 }
 
 function brand_asset_url(string $relative): string

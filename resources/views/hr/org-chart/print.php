@@ -192,7 +192,7 @@ $renderNode = function (array $node, bool $leader = false, string $badge = '') u
   <?php if (!$founder && !$coFounder && !$teamRoots && empty($sharedTeam)): ?>
     <p class="ocp-note">No organization data available.</p>
   <?php else: ?>
-    <p class="ocp-note">Printed on <?= e($company) ?> letterhead from Ocean HRMS.</p>
+    <p class="ocp-note">Printed on <?= e($company) ?> letterhead.</p>
   <?php endif; ?>
 </div>
 

@@ -290,7 +290,7 @@ class EmployeeSelfFillController extends Controller
             // Login optional for self-fill; HR can issue later
         }
 
-        $msg = 'Thank you! New employee profile created in Ocean HRMS.';
+        $msg = 'Thank you! New employee profile created in ' . setting('company_name', 'AONExperts') . '.';
 
         $bank = [
             $nullable('bank_name', 120),

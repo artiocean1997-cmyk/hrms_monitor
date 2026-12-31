@@ -25,6 +25,6 @@ return [
         'primary_deep'=> '#d4890f',
         'primary_soft'=> '#fff4e5',
         'ink'         => '#211F23',
-        'logo'        => 'assets/uploads/logo/ocean-infotech-logo.png',
+        'logo'        => 'assets/uploads/logo/company-default-logo.png',
     ],
 ];

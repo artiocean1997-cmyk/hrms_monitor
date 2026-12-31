@@ -11,7 +11,7 @@ class AuthController extends Controller
     {
         $ua = (string) ($_SERVER['HTTP_USER_AGENT'] ?? '');
         $this->view('auth/login', [
-            'title' => 'Login - Ocean HRMS',
+            'title' => 'Login - ' . setting('company_name', 'AONExperts'),
             'timeout' => isset($_GET['timeout']),
             'monitorApp' => isset($_GET['monitor']) || str_contains($ua, 'Electron') || str_contains($ua, 'OceanHRMSMonitor'),
         ], null);
