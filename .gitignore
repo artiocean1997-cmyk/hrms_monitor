@@ -1,7 +1,9 @@
 # Local / live secrets — never commit
+# These files stay on each machine. Copy from the matching *.example.php files.
 app/Config/env.php
 app/Config/app.php
 app/Config/database.php
+app/Config/.env
 
 # Uploads & runtime data
 storage/uploads/

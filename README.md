@@ -10,19 +10,28 @@ Web-based Human Resource Management System for **Ocean Infotech**.
 
 1. Ensure Apache + MySQL are running.
 2. Project path: `C:\xampp\htdocs\Ocean_HRMS`
-3. Install database:
+3. Copy local config files (these are gitignored and are not deployed):
+
+```
+copy app\Config\env.example.php app\Config\env.php
+copy app\Config\app.example.php app\Config\app.php
+copy app\Config\database.example.php app\Config\database.php
+```
+
+Then edit `app/Config/env.php` with this machine's URL and database login.
+4. Install database:
 
 ```
 http://localhost/Ocean_HRMS/database/install.php
 ```
 
-4. Open app:
+5. Open app:
 
 ```
 http://localhost/Ocean_HRMS/public/login
 ```
 
-5. Delete `database/install.php` after setup.
+6. Delete `database/install.php` after setup.
 
 ## Demo logins
 
