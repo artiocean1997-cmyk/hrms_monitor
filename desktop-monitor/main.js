@@ -25,13 +25,12 @@ let isSuspended = false;
 let currentActivity = null;
 let pendingActivities = [];
 
-const DEFAULT_SERVER_URL = 'https://monitoring-hrms.oceanhub.co.in';
 const SESSION_PARTITION = 'persist:ocean-hrms';
 let pairInFlight = false;
 let heartbeatAuthRetry = false;
 
 let state = {
-  serverUrl: DEFAULT_SERVER_URL,
+  serverUrl: '',
   token: '',
   deviceId: null,
   deviceUuid: '',
@@ -59,18 +58,26 @@ function normalizeServerUrl(url) {
   return String(url || '').trim().replace(/\/+$/, '');
 }
 
+function readBundledConfig() {
+  try {
+    const bundled = path.join(__dirname, 'default-config.json');
+    if (fs.existsSync(bundled)) {
+      return JSON.parse(fs.readFileSync(bundled, 'utf8'));
+    }
+  } catch (_) { }
+  return {};
+}
+
+const BUNDLED_CONFIG = readBundledConfig();
+const DEFAULT_SERVER_URL = normalizeServerUrl(BUNDLED_CONFIG.serverUrl);
+const COMPANY_NAME = String(BUNDLED_CONFIG.companyName || '').trim() || 'HRMS';
+
 function isLocalServerUrl(url) {
   return /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?(\/|$)/i.test(normalizeServerUrl(url));
 }
 
 function loadBundledDefault() {
-  try {
-    const bundled = path.join(__dirname, 'default-config.json');
-    if (fs.existsSync(bundled)) {
-      const saved = JSON.parse(fs.readFileSync(bundled, 'utf8'));
-      if (saved.serverUrl) state.serverUrl = normalizeServerUrl(saved.serverUrl);
-    }
-  } catch (_) { }
+  if (DEFAULT_SERVER_URL) state.serverUrl = DEFAULT_SERVER_URL;
 }
 
 function loadConfig() {
@@ -170,12 +177,12 @@ function statusLabel() {
 function updateWindowChrome() {
   const label = statusLabel();
   const capture = state.lastCaptureAt ? ` · Last capture ${state.lastCaptureAt}` : '';
-  const title = `Ocean HRMS · ${label}${capture}`;
+  const title = `${COMPANY_NAME} · ${label}${capture}`;
   if (mainWindow && !mainWindow.isDestroyed()) {
     mainWindow.setTitle(title);
   }
   if (tray) {
-    tray.setToolTip(`Ocean HRMS Monitor · ${label}`);
+    tray.setToolTip(`${COMPANY_NAME} · ${label}`);
   }
 }
 
@@ -457,7 +464,7 @@ function createWindow() {
     show: true,
     resizable: true,
     autoHideMenuBar: true,
-    title: 'Ocean HRMS',
+    title: COMPANY_NAME,
     icon: appIcon(),
     webPreferences: {
       partition: SESSION_PARTITION,
@@ -536,9 +543,9 @@ function createTray() {
     const image = appIcon();
     const trayImage = image.isEmpty() ? nativeImage.createEmpty() : image.resize({ width: 16, height: 16 });
     tray = new Tray(trayImage);
-    tray.setToolTip('Ocean HRMS Monitor is running');
+    tray.setToolTip(`${COMPANY_NAME} is running`);
     tray.setContextMenu(Menu.buildFromTemplate([
-      { label: 'Open Ocean HRMS', click: () => showMonitorWindow() },
+      { label: `Open ${COMPANY_NAME}`, click: () => showMonitorWindow() },
       { label: 'Reload', click: () => { if (mainWindow && !mainWindow.isDestroyed()) loadHrms(); else showMonitorWindow(); } },
       { type: 'separator' },
       { label: 'Quit', click: () => { app.isQuiting = true; app.quit(); } },

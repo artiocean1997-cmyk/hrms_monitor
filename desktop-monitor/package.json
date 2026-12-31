@@ -4,10 +4,11 @@
   "description": "Cross-platform Employee Desktop Screenshot Monitoring App for Ocean HRMS",
   "main": "main.js",
   "scripts": {
-    "start": "electron .",
-    "build:win": "electron-builder --win",
-    "build:mac": "electron-builder --mac",
-    "build:linux": "electron-builder --linux"
+    "start": "php write-default-config.php && electron .",
+    "write-config": "php write-default-config.php",
+    "build:win": "php write-default-config.php && node build.js --win",
+    "build:mac": "php write-default-config.php && node build.js --mac",
+    "build:linux": "php write-default-config.php && node build.js --linux"
   },
   "dependencies": {},
   "devDependencies": {

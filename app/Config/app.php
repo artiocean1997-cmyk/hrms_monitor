@@ -3,10 +3,10 @@
 $env = is_file(__DIR__ . '/env.php') ? require __DIR__ . '/env.php' : [];
 
 return [
-    'name'       => 'Ocean HRMS',
+    'name'       => 'AONExperts',
     'company'    => 'AONExperts',
     'tagline'    => 'Be seen, get connected',
-    'url'        => $env['url'] ?? 'http://localhost/newhrms/public',
+    'url'        => $env['url'] ?? 'http://localhost/newhrms/',
     'public_url' => $env['public_url'] ?? 'http://localhost/newhrms/', // used in the career QR code so printed posters always open the live site
     'timezone'   => 'Asia/Kolkata',
     'debug'      => $env['debug'] ?? true,
